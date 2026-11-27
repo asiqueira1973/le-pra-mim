@@ -1,0 +1,24 @@
+# Projeto Xcode é gerado pelo XcodeGen a partir de project.yml
+LePraMim.xcodeproj/
+*.xcworkspace/
+xcuserdata/
+DerivedData/
+build/
+*.xcresult
+.DS_Store
+
+# Export bruto do Claude Design (só o necessário vai para design/)
+handoff-claude-design/
+
+# Modo de correção do guardrail de testes (seção 22.1)
+.claude/fix-mode
+
+# --- Segredos e credenciais (nunca versionar) ---
+.env
+.env.*
+!.env.example
+*.p8
+*.p12
+*.cer
+*.mobileprovision
+secrets/

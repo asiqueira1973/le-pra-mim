@@ -1,0 +1,153 @@
+// Lê pra Mim — modelo de dados (spec.md, seção 7, v1.0)
+// SwiftData local. Nomes em snake_case aqui; nas classes @Model ficam em camelCase
+// com mapeamento 1:1 (assunção A4): criado_em <-> criadoEm.
+// Preferências ficam em UserDefaults e chaves de API no Keychain — não são tabelas.
+
+enum origem_item {
+  link
+  compartilhamento
+  documento
+}
+
+enum tipo_documento {
+  pdf
+  docx
+  txt
+  md
+  rtf
+  html
+}
+
+enum provedor {
+  voz_iphone
+  openai
+  gemini
+  elevenlabs
+}
+
+enum status_geracao {
+  pendente
+  gerando
+  pausada
+  concluida
+  falhou
+  cancelada
+}
+
+enum status_trecho {
+  pendente
+  gerando
+  pronto
+  falhou
+}
+
+enum estado_leitura {
+  nao_ouvido
+  em_andamento
+  concluido
+}
+
+enum formato_audio {
+  m4a
+  mp3
+  wav
+}
+
+// Exclusão: hard delete. Apaga a geração, os trechos e os arquivos de áudio;
+// sessões de escuta ficam com item_id nulo (nullify).
+// Índices: criado_em, arquivado, estado_leitura.
+Table item_biblioteca {
+  id uuid [pk, unique]
+  titulo string [not null]
+  autor string
+  origem origem_item [not null]
+  url_origem string
+  dominio string
+  nome_arquivo string
+  tipo_documento tipo_documento
+  texto string [not null, note: 'externalStorage; texto limpo pela regra R3']
+  contagem_caracteres int [not null]
+  idioma string [note: 'BCP-47; nulo se a detecção for inconclusiva']
+  imagem_capa binary [note: 'externalStorage']
+  estado_leitura estado_leitura [not null, default: 'nao_ouvido']
+  posicao_segundos double [not null, default: 0]
+  arquivado bool [not null, default: false]
+  arquivado_em datetime
+  criado_em datetime [not null, default: `now()`]
+  atualizado_em datetime [not null, default: `now()`]
+  ultima_escuta_em datetime
+
+  Note: 'Artigo ou documento importado. Tem 0..1 geração de áudio.'
+}
+
+// Exclusão: hard delete ao regerar (R14), remover áudio ou apagar o item. Cascata para trechos.
+Table geracao_audio {
+  id uuid [pk, unique]
+  item_id uuid [not null, unique, note: 'um item tem no máximo uma geração']
+  provedor provedor [not null]
+  modelo string [note: 'nulo para voz_iphone']
+  voz_id string [not null]
+  voz_nome string [not null]
+  status status_geracao [not null, default: 'pendente']
+  total_trechos int [not null]
+  trechos_prontos int [not null, default: 0, note: 'desnormalizado']
+  caracteres_enviados int [not null, default: 0, note: 'desnormalizado']
+  custo_estimado_min double [note: 'USD; nulo para voz_iphone e elevenlabs']
+  custo_estimado_max double [note: 'USD; nulo para voz_iphone e elevenlabs']
+  creditos_estimados int [note: 'só elevenlabs']
+  duracao_total_segundos double [not null, default: 0, note: 'desnormalizado']
+  erro_codigo string
+  erro_mensagem string [note: 'nunca contém a chave de API']
+  iniciada_em datetime [not null, default: `now()`]
+  concluida_em datetime
+
+  Note: 'Áudio de um item com um provedor e uma voz.'
+}
+
+// unique (geracao_id, ordem)
+Table trecho {
+  id uuid [pk, unique]
+  geracao_id uuid [not null]
+  ordem int [not null, note: '0-based']
+  texto string [not null]
+  inicio_caractere int [not null]
+  fim_caractere int [not null, note: 'exclusivo']
+  status status_trecho [not null, default: 'pendente']
+  tentativas int [not null, default: 0]
+  arquivo_audio string [note: 'caminho relativo à pasta Audio/; nulo até pronto']
+  formato formato_audio [note: 'nulo até pronto']
+  duracao_segundos double [note: 'nulo até pronto']
+  erro_codigo string
+
+  indexes {
+    (geracao_id, ordem) [unique]
+  }
+
+  Note: 'Pedaço de texto enviado ao provedor e o áudio resultante.'
+}
+
+Table sessao_escuta {
+  id uuid [pk, unique]
+  item_id uuid [note: 'nulo depois que o item é apagado']
+  dia datetime [not null, note: 'meia-noite do fuso local']
+  segundos_ouvidos double [not null, default: 0]
+  iniciada_em datetime [not null, default: `now()`]
+
+  Note: 'Tempo realmente tocado; base da tela Uso.'
+}
+
+Table registro_gasto {
+  id uuid [pk, unique]
+  provedor provedor [not null]
+  modelo string
+  caracteres int [not null]
+  custo_estimado_usd double [note: 'nulo para elevenlabs e voz_iphone']
+  creditos_estimados int [note: 'só elevenlabs']
+  criado_em datetime [not null, default: `now()`]
+
+  Note: 'Um registro por trecho pronto ou amostra com provedor pago (R10). Independe do item.'
+}
+
+Ref: geracao_audio.item_id - item_biblioteca.id [delete: cascade]
+Ref: trecho.geracao_id > geracao_audio.id [delete: cascade]
+Ref: sessao_escuta.item_id > item_biblioteca.id [delete: set null]

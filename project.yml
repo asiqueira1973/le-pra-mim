@@ -1,0 +1,135 @@
+# Projeto do Lê pra Mim, gerado pelo XcodeGen (`xcodegen generate`).
+# O .xcodeproj não é versionado (spec, seção 4 e Anexo C.5).
+# Quem clonar e quiser rodar em aparelho troca DEVELOPMENT_TEAM, o prefixo do
+# bundle ID e o App Group pelos seus (spec, seção 18.2).
+
+name: LePraMim
+
+options:
+  bundleIdPrefix: com.dablab
+  deploymentTarget:
+    iOS: "18.0"
+  createIntermediateGroups: true
+  generateEmptyDirectories: true
+  groupSortPosition: top
+
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    SWIFT_STRICT_CONCURRENCY: complete
+    DEVELOPMENT_TEAM: XGZW6Y6K25
+    CODE_SIGN_STYLE: Automatic
+    ENABLE_USER_SCRIPT_SANDBOXING: YES
+    IPHONEOS_DEPLOYMENT_TARGET: "18.0"
+    # iPhone apenas (spec 17.9). Repetido em cada target: o XcodeGen escreve o
+    # padrão "1,2" dentro de cada target e a App Store passaria a exigir iPad.
+    TARGETED_DEVICE_FAMILY: "1"
+    MARKETING_VERSION: "1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    SUPPORTS_MACCATALYST: NO
+    SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD: NO
+    # App Group compartilhado entre o app e a Share Extension (spec, seção 4).
+    APP_GROUP_ID: group.com.dablab.lepramim
+
+packages:
+  ZIPFoundation:
+    url: https://github.com/weichsel/ZIPFoundation
+    from: "0.9.19"
+
+targets:
+  LePraMim:
+    type: application
+    platform: iOS
+    sources:
+      - path: LePraMim
+    dependencies:
+      - package: ZIPFoundation
+      - target: LePraMimShare
+        embed: true
+        codeSign: true
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.dablab.lepramim
+        PRODUCT_NAME: LePraMim
+        TARGETED_DEVICE_FAMILY: "1"
+        INFOPLIST_FILE: LePraMim/Resources/Info.plist
+        GENERATE_INFOPLIST_FILE: NO
+        CODE_SIGN_ENTITLEMENTS: LePraMim/Resources/LePraMim.entitlements
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ENABLE_PREVIEWS: YES
+        SWIFT_EMIT_LOC_STRINGS: YES
+
+  LePraMimShare:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: LePraMimShare
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.dablab.lepramim.share
+        PRODUCT_NAME: LePraMimShare
+        TARGETED_DEVICE_FAMILY: "1"
+        INFOPLIST_FILE: LePraMimShare/Info.plist
+        GENERATE_INFOPLIST_FILE: NO
+        CODE_SIGN_ENTITLEMENTS: LePraMimShare/LePraMimShare.entitlements
+        SKIP_INSTALL: YES
+
+  LePraMimTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: LePraMimTests
+    dependencies:
+      - target: LePraMim
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.dablab.lepramim.tests
+        TARGETED_DEVICE_FAMILY: "1"
+        GENERATE_INFOPLIST_FILE: YES
+
+  # Só gera as telas do README e da loja (spec, seção 22.2).
+  LePraMimUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: LePraMimUITests
+    dependencies:
+      - target: LePraMim
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.dablab.lepramim.uitests
+        TARGETED_DEVICE_FAMILY: "1"
+        GENERATE_INFOPLIST_FILE: YES
+
+schemes:
+  LePraMim:
+    build:
+      targets:
+        LePraMim: all
+        LePraMimShare: all
+        LePraMimTests: [test]
+    run:
+      config: Debug
+    test:
+      config: Debug
+      gatherCoverageData: true
+      coverageTargets:
+        - LePraMim
+      targets:
+        - LePraMimTests
+    profile:
+      config: Release
+    archive:
+      config: Release
+
+  # Esquema separado para scripts/screenshots.sh: os testes de interface são
+  # lentos e ficam fora do verify.sh (spec, seção 22.2).
+  LePraMimScreenshots:
+    build:
+      targets:
+        LePraMim: all
+        LePraMimUITests: [test]
+    test:
+      config: Debug
+      targets:
+        - LePraMimUITests
