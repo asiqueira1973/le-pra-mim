@@ -1,0 +1,273 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-11-27T22:32:54Z"
+ },
+ "title": "Lê pra Mim — telas iOS",
+ "launch": {
+  "view": "canvas",
+  "page": "fluxo"
+ },
+ "pages": [
+  {
+   "id": "fluxo",
+   "name": "Fluxo principal"
+  },
+  {
+   "id": "ajustes",
+   "name": "Ajustes e provedores"
+  },
+  {
+   "id": "share",
+   "name": "Share e componentes"
+  }
+ ],
+ "boards": {
+  "Main.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 860,
+   "h": 892,
+   "title": "T1 — Boas-vindas",
+   "page": "fluxo"
+  },
+  "T2.dc.html": {
+   "x": 0,
+   "y": 1012,
+   "w": 3680,
+   "h": 892,
+   "title": "T2 — Biblioteca",
+   "page": "fluxo"
+  },
+  "T3.dc.html": {
+   "x": 0,
+   "y": 2024,
+   "w": 2270,
+   "h": 892,
+   "title": "T3 — Adicionar",
+   "page": "fluxo"
+  },
+  "T4.dc.html": {
+   "x": 0,
+   "y": 3036,
+   "w": 2270,
+   "h": 892,
+   "title": "T4 — Lendo a página",
+   "page": "fluxo"
+  },
+  "T5.dc.html": {
+   "x": 0,
+   "y": 4048,
+   "w": 2270,
+   "h": 892,
+   "title": "T5 — Revisar e salvar",
+   "page": "fluxo"
+  },
+  "T6.dc.html": {
+   "x": 0,
+   "y": 5060,
+   "w": 860,
+   "h": 892,
+   "title": "T6 — Escolher voz",
+   "page": "fluxo"
+  },
+  "T7.dc.html": {
+   "x": 940,
+   "y": 5060,
+   "w": 860,
+   "h": 892,
+   "title": "T7 — Editar texto",
+   "page": "fluxo"
+  },
+  "T8.dc.html": {
+   "x": 1880,
+   "y": 5060,
+   "w": 860,
+   "h": 892,
+   "title": "T8 — Detalhes da importação",
+   "page": "fluxo"
+  },
+  "T9.dc.html": {
+   "x": 2820,
+   "y": 5060,
+   "w": 860,
+   "h": 892,
+   "title": "T9 — Custo estimado",
+   "page": "fluxo"
+  },
+  "T10.dc.html": {
+   "x": 0,
+   "y": 6072,
+   "w": 1330,
+   "h": 892,
+   "title": "T10 — Player",
+   "page": "fluxo"
+  },
+  "T10-estados.dc.html": {
+   "x": 1410,
+   "y": 6072,
+   "w": 2740,
+   "h": 892,
+   "title": "T10 — Player: estados",
+   "page": "fluxo"
+  },
+  "T11.dc.html": {
+   "x": 0,
+   "y": 7084,
+   "w": 860,
+   "h": 892,
+   "title": "T11 — Mini player",
+   "page": "fluxo"
+  },
+  "T12.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 860,
+   "h": 892,
+   "title": "T12 — Ajustes",
+   "page": "ajustes"
+  },
+  "T13.dc.html": {
+   "x": 940,
+   "y": 0,
+   "w": 2740,
+   "h": 892,
+   "title": "T13 — Provedor",
+   "page": "ajustes"
+  },
+  "T14.dc.html": {
+   "x": 0,
+   "y": 1012,
+   "w": 1800,
+   "h": 892,
+   "title": "T14 — Configurar chave",
+   "page": "ajustes"
+  },
+  "T15.dc.html": {
+   "x": 1880,
+   "y": 1012,
+   "w": 1330,
+   "h": 892,
+   "title": "T15 — Avançado",
+   "page": "ajustes"
+  },
+  "T16.dc.html": {
+   "x": 0,
+   "y": 2024,
+   "w": 860,
+   "h": 892,
+   "title": "T16 — Voz do iPhone",
+   "page": "ajustes"
+  },
+  "T17.dc.html": {
+   "x": 940,
+   "y": 2024,
+   "w": 860,
+   "h": 892,
+   "title": "T17 — Uso",
+   "page": "ajustes"
+  },
+  "T18.dc.html": {
+   "x": 1880,
+   "y": 2024,
+   "w": 1330,
+   "h": 892,
+   "title": "T18 — Armazenamento",
+   "page": "ajustes"
+  },
+  "T19.dc.html": {
+   "x": 0,
+   "y": 3036,
+   "w": 1330,
+   "h": 892,
+   "title": "T19 — Arquivados",
+   "page": "ajustes"
+  },
+  "T20.dc.html": {
+   "x": 1410,
+   "y": 3036,
+   "w": 860,
+   "h": 892,
+   "title": "T20 — Privacidade",
+   "page": "ajustes"
+  },
+  "T21.dc.html": {
+   "x": 2350,
+   "y": 3036,
+   "w": 860,
+   "h": 892,
+   "title": "T21 — Sobre",
+   "page": "ajustes"
+  },
+  "T22.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1330,
+   "h": 892,
+   "title": "T22 — Share Extension",
+   "page": "share"
+  },
+  "Componentes.dc.html": {
+   "x": 1410,
+   "y": 0,
+   "w": 1280,
+   "h": 1240,
+   "title": "Componentes reutilizados",
+   "page": "share"
+  }
+ },
+ "order": [
+  "Main.dc.html",
+  "T2.dc.html",
+  "T3.dc.html",
+  "T4.dc.html",
+  "T5.dc.html",
+  "T6.dc.html",
+  "T7.dc.html",
+  "T8.dc.html",
+  "T9.dc.html",
+  "T10.dc.html",
+  "T10-estados.dc.html",
+  "T11.dc.html",
+  "T12.dc.html",
+  "T13.dc.html",
+  "T14.dc.html",
+  "T15.dc.html",
+  "T16.dc.html",
+  "T17.dc.html",
+  "T18.dc.html",
+  "T19.dc.html",
+  "T20.dc.html",
+  "T21.dc.html",
+  "T22.dc.html",
+  "Componentes.dc.html"
+ ],
+ "notes": {
+  "titulo-fluxo": {
+   "x": 0,
+   "y": -300,
+   "text": "Fluxo principal — T1 a T11",
+   "kind": "title1",
+   "maxW": 4150,
+   "page": "fluxo"
+  },
+  "titulo-ajustes": {
+   "x": 0,
+   "y": -300,
+   "text": "Ajustes e provedores — T12 a T21",
+   "kind": "title1",
+   "maxW": 3680,
+   "page": "ajustes"
+  },
+  "titulo-share": {
+   "x": 0,
+   "y": -300,
+   "text": "Share Extension e componentes",
+   "kind": "title1",
+   "maxW": 2690,
+   "page": "share"
+  }
+ },
+ "designSystems": []
+}

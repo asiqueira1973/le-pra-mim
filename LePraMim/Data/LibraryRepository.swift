@@ -1,0 +1,63 @@
+import Foundation
+import SwiftData
+
+/// Erros de validação ao salvar um item (regra R2).
+enum LibraryError: Error, Equatable {
+    /// Texto sem nenhum caractere útil: não dá para salvar.
+    case textoVazio
+    /// Texto acima de 200.000 caracteres: copy E5 (seção 15).
+    case textoGrandeDemais
+}
+
+/// Único ponto de escrita de itens da biblioteca (spec, seção 7.5). Telas
+/// nunca escrevem direto no `ModelContext`.
+@MainActor
+final class LibraryRepository {
+    private let context: ModelContext
+    private let audio: AudioStorage
+    private let clock: any AppClock
+
+    /// Cria o repositório sobre um contexto, a pasta de áudio e o relógio.
+    init(context: ModelContext, audio: AudioStorage = AudioStorage(), clock: any AppClock = SystemClock()) {
+        self.context = context
+        self.audio = audio
+        self.clock = clock
+    }
+
+    /// Valida e grava um item novo ou editado.
+    /// Aplica a R2 (mínimo 1 caractere útil; recusa acima de 200.000 com E5),
+    /// recalcula `contagemCaracteres` e carimba `atualizadoEm`.
+    /// - Throws: `LibraryError` quando o texto não passa na R2.
+    func save(_ item: ItemBiblioteca) throws {
+        let usefulCharacters = item.texto.unicodeScalars.filter { !CharacterSet.whitespacesAndNewlines.contains($0) }.count
+        guard usefulCharacters >= TextLimits.minimumUsefulCharacters else { throw LibraryError.textoVazio }
+        let count = item.texto.count
+        guard count <= TextLimits.maximumCharacters else { throw LibraryError.textoGrandeDemais }
+        item.contagemCaracteres = count
+        item.atualizadoEm = clock.now
+        if item.modelContext == nil {
+            context.insert(item)
+        }
+        try context.save()
+    }
+
+    /// Apaga o item de vez (hard delete, seção 7.4).
+    /// Primeiro remove do disco os arquivos de áudio dos trechos, depois o
+    /// registro; a geração e os trechos vão em cascata e as sessões de escuta
+    /// ficam com `item = nil`.
+    func delete(_ item: ItemBiblioteca) throws {
+        let files = item.geracao?.trechos.compactMap(\.arquivoAudio) ?? []
+        audio.deleteFiles(files)
+        context.delete(item)
+        try context.save()
+    }
+
+    /// Itens não arquivados, do mais novo para o mais antigo (critério 8.9).
+    func activeItems() throws -> [ItemBiblioteca] {
+        let descriptor = FetchDescriptor<ItemBiblioteca>(
+            predicate: #Predicate { !$0.arquivado },
+            sortBy: [SortDescriptor(\.criadoEm, order: .reverse)]
+        )
+        return try context.fetch(descriptor)
+    }
+}
