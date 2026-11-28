@@ -19,7 +19,8 @@ struct LibraryRowView: View {
                             .font(.caption2.weight(.semibold))
                             .padding(.horizontal, 6)
                             .padding(.vertical, 2)
-                            .background(Color.accentColor.opacity(0.18), in: Capsule())
+                            // Neutro: o laranja fica para geração, retomar e estado ativo (seção 16).
+                            .background(Color(uiColor: .tertiarySystemFill), in: Capsule())
                             .foregroundStyle(Color.primary)
                     }
                 }

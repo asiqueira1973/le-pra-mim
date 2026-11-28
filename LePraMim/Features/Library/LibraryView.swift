@@ -111,6 +111,7 @@ struct LibraryView: View {
             Task { await openPlayer(row.id) }
         } else if let item = try? services.library.item(id: row.id) {
             services.badges.clear(row.id)
+            services.libraryChanged()
             review = ReviewModel(item: item, regenerate: false)
         }
     }

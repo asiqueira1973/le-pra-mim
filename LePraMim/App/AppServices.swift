@@ -131,10 +131,10 @@ final class AppServices {
         player.setRate(preferences.defaultRate)
     }
 
-    /// Para a geração do item na fila, se houver (antes de apagar ou remover áudio).
+    /// Para as gerações do item na fila — a atual e uma troca de voz em
+    /// andamento (R14) — e o player, antes de apagar ou remover áudio.
     private func cancelGeneration(of itemID: UUID) async {
-        if let generationID = try? await generations.playerSnapshot(itemID: itemID)?.generation?.id,
-           let info = try? await generations.info(generationID), info.status != .concluida {
+        for generationID in (try? await generations.unfinishedGenerations(of: itemID)) ?? [] {
             try? await queue.cancel(generationID)
         }
         if player.itemID == itemID { player.stop() }

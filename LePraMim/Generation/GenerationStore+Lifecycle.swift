@@ -302,3 +302,16 @@ extension GenerationStore {
         try modelContext.fetch(FetchDescriptor<ItemBiblioteca>()).filter { $0.geracao != nil }.count
     }
 }
+
+extension GenerationStore {
+    /// Gerações do item que ainda não terminaram: a atual (se não concluída) e
+    /// a troca de voz em andamento (R14), que ainda não está ligada ao item.
+    func unfinishedGenerations(of itemID: UUID) throws -> [UUID] {
+        var ids: [UUID] = []
+        if let current = try fetchItem(itemID)?.geracao, current.status != .concluida { ids.append(current.id) }
+        for generationID in registry.pendingGenerations where registry.itemID(forGeneration: generationID) == itemID {
+            if let generation = try fetchGeneration(generationID), generation.status != .concluida { ids.append(generationID) }
+        }
+        return ids
+    }
+}
