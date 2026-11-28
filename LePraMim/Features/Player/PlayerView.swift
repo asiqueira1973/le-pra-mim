@@ -409,17 +409,20 @@ struct PlayerBackground: View {
 
     /// Monta o fundo.
     var body: some View {
-        ZStack {
-            Color.black
-            if let cover, let image = UIImage(data: cover) {
-                Image(uiImage: image)
-                    .resizable()
-                    .scaledToFill()
-                    .blur(radius: 60)
-                    .opacity(0.45)
+        // A capa fica num overlay do preto: assim o tamanho vem da tela e uma
+        // capa larga não alarga o layout (bug de 28/11/2026).
+        Color.black
+            .overlay {
+                if let cover, let image = UIImage(data: cover) {
+                    Image(uiImage: image)
+                        .resizable()
+                        .scaledToFill()
+                        .blur(radius: 60)
+                        .opacity(0.45)
+                }
             }
-        }
-        .ignoresSafeArea()
+            .clipped()
+            .ignoresSafeArea()
         .accessibilityHidden(true)
     }
 }
