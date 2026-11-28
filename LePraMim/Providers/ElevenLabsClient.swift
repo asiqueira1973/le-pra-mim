@@ -44,6 +44,11 @@ struct ElevenLabsClient: Sendable {
         return ElevenLabsCredits(used: subscription.characterCount, limit: subscription.characterLimit)
     }
 
+    /// Valida a chave e devolve o saldo, se a chave puder lê-lo.
+    func checkKey(secret: String) async throws -> ElevenLabsCredits? {
+        try await credits(secret: secret)
+    }
+
     /// Modelos que fazem texto para fala (`can_do_text_to_speech = true`, R16).
     func listModels(secret: String) async throws -> [VoiceModel] {
         let (data, _) = try await http.send(path: "/v1/models", authHeader: Self.authHeader, secret: secret)

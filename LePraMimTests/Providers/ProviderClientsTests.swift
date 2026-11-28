@@ -182,4 +182,28 @@ final class ProviderClientsTests: XCTestCase {
         XCTAssertEqual(request.url?.absoluteString, "https://api.openai.com/v1/models")
         XCTAssertEqual(request.value(forHTTPHeaderField: "Authorization"), "Bearer " + testSecret)
     }
+
+    /// Bug de 28/11/2026 (visto no aparelho): chave da ElevenLabs criada sem a
+    /// permissão "User → Read" recebe 401 `missing_permissions` no saldo. A
+    /// chave é válida; o app aceita e só não mostra o saldo.
+    func testElevenLabsKeyWithoutUserReadIsAccepted() async throws {
+        let config = FakeURLProtocol.configuration { _ in
+            .init(status: 401, body: json(#"{"detail":{"status":"missing_permissions","message":"The API key you used is missing the permission user_read to execute this operation."}}"#))
+        }
+        let credits = try await ElevenLabsClient(configuration: config).checkKey(secret: testSecret)
+        XCTAssertNil(credits)
+    }
+
+    /// Chave inválida continua sendo recusada (E7).
+    func testElevenLabsInvalidKeyStillRejected() async throws {
+        let config = FakeURLProtocol.configuration { _ in
+            .init(status: 401, body: json(#"{"detail":{"status":"invalid_api_key","message":"Invalid API key"}}"#))
+        }
+        do {
+            _ = try await ElevenLabsClient(configuration: config).checkKey(secret: testSecret)
+            XCTFail("Deveria recusar")
+        } catch {
+            XCTAssertEqual(error as? ProviderError, .chaveRecusada(.elevenlabs))
+        }
+    }
 }
