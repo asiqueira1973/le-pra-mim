@@ -614,7 +614,8 @@ Tom: direto, frases curtas, sem exclamações de marketing. Conteúdo final, nã
 | E8 | Limite / instabilidade | A <provedor> não respondeu depois de 3 tentativas. A geração foi pausada e nada do que já ficou pronto foi perdido. [Tentar de novo] |
 | E9 | Texto recusado | A <provedor> recusou um trecho deste texto. [Ver trecho] [Pular trecho] |
 | E10 | Provedor fora do ar (fora da geração: Ajustes, amostra) | A <provedor> não respondeu. Tente de novo em instantes. *(acrescentado e aprovado em 27/11/2026, épico 8.5)* |
-| E11 | Modelo indisponível (RK2, 404 na geração) | O modelo escolhido não está mais disponível na <provedor>. Escolha outro em Ajustes > Voz > <provedor>. *(acrescentado em 28/11/2026 no épico 8.7; aguarda aprovação do responsável de produto)* |
+| E11 | Modelo indisponível (RK2, 404 na geração) | O modelo escolhido não está mais disponível na <provedor>. Escolha outro em Ajustes > Voz > <provedor>. *(acrescentado em 28/11/2026 no épico 8.7; aprovado em 28/11/2026)* |
+| E12 | Exportação falhou | Não foi possível exportar o áudio. Tente de novo. *(28/11/2026, texto escolhido pelo agente a pedido do responsável de produto)* |
 | N1 | Notificação | Geração pausada: <titulo> |
 | SH1 | Share — sucesso | Salvo no Lê pra Mim |
 | SH2 | Share — erro | Não foi possível salvar. Abra o Lê pra Mim e cole o link. |
@@ -870,7 +871,7 @@ O agente de código deve **perguntar em vez de assumir** ao cruzar com qualquer 
 | # | Pergunta | Quem decide | Até quando |
 |---|---|---|---|
 | P1 | OpenAI: (a) incluir com `gpt-4o-mini-tts` sabendo que para de funcionar em 06/01/2027; (b) investigar o `gpt-realtime-2.1-mini` como leitor fiel num spike de 1 dia e decidir; (c) tirar OpenAI do v1 e deixar o provedor pronto atrás de feature flag. Recomendação: (b) com (c) como saída se o spike falhar **Decidido em 27/11/2026:** OpenAI entra no v1 com a lista de modelos da conta que contêm `tts` (hoje `gpt-4o-mini-tts`, `tts-1`, `tts-1-hd`, todos com desligamento em 06/01/2027); padrão `gpt-4o-mini-tts`. A pessoa escolhe e testa as opções; o `gpt-realtime-2.1-mini` fica fora porque não usa `/v1/audio/speech`. | Alexandre | Antes do épico 8.6 |
-| P2 | Nome definitivo e ícone | Alexandre | Antes da submissão |
+| P2 | Nome definitivo e ícone **Decidido em 28/11/2026:** nome final "Lê pra Mim"; ícone = linhas de texto que viram onda sonora, branco e azul discreto sobre preto. | Alexandre | Antes da submissão |
 | P3 | Valores de preço de referência a exibir no lançamento (a `TabelaPrecos` precisa ser conferida na semana da submissão) | Alexandre | Antes da submissão |
 | P4 | A tela Uso deve ter "Zerar histórico"? | Alexandre | Antes do épico 8.9 |
 

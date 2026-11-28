@@ -684,9 +684,9 @@ Estes quatro pontos apareceram na comparação entre código e spec. Os testes q
 
 | # | Pergunta | Situação |
 |---|---|---|
-| P2 | Nome definitivo e ícone | Aberta; antes da submissão. O ícone atual é provisório |
+| P2 | Nome definitivo e ícone | **Decidida em 28/11/2026:** "Lê pra Mim"; ícone de linhas de texto que viram onda (branco e azul discreto sobre preto) |
 | P3 | Preços de referência no lançamento | Conferir a `TabelaPrecos` na semana da submissão (seção 7) e atualizar `consultadaEm` |
-| E11 | Copy de modelo indisponível | Em uso como provisória; aguarda aprovação do responsável de produto |
-| Exportação | Copy para "não foi possível exportar" | A seção 15 não tem; hoje a falha é silenciosa |
+| E11 | Copy de modelo indisponível | **Aprovada em 28/11/2026** |
+| E12 | Copy para falha de exportação | **Criada em 28/11/2026:** "Não foi possível exportar o áudio. Tente de novo." (alerta na Biblioteca e no player) |
 
 Já decididas: P1 (OpenAI entra com os modelos `tts` da conta, 27/11/2026) e P4 (sem "Zerar histórico" no v1).

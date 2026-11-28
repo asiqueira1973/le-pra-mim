@@ -29,7 +29,7 @@ enum GenerationMessages {
         "A \(provedor.displayName) recusou um trecho deste texto."
     }
 
-    /// E11 — modelo indisponível (RK2). Copy provisória, aguarda aprovação.
+    /// E11 — modelo indisponível (RK2). Aprovada em 28/11/2026.
     static func modeloIndisponivel(_ provedor: Provedor) -> String {
         "O modelo escolhido não está mais disponível na \(provedor.displayName). "
             + "Escolha outro em Ajustes > Voz > \(provedor.displayName)."

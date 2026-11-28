@@ -15,6 +15,7 @@ struct LibraryView: View {
     @State private var pendingDelete: LibraryRow?
     @State private var exported: ExportedFile?
     @State private var lastExport: URL?
+    @State private var exportFailed = false
 
     /// Lista com estados vazio, carregando e itens.
     var body: some View {
@@ -93,6 +94,9 @@ struct LibraryView: View {
         .fullScreenCover(isPresented: $showPlayer) {
             PlayerView(player: services.player, services: services)
         }
+        .alert(ExportAction.failureMessage, isPresented: $exportFailed) {
+            Button("OK", role: .cancel) {}
+        }
         // Fechar a folha de qualquer jeito (botão ou gesto) apaga o temporário (R15).
         .sheet(item: $exported, onDismiss: { lastExport.map(AudioExporter.cleanUp) }, content: { file in
             ExportShareSheet(file: file) { exported = nil }
@@ -132,7 +136,10 @@ struct LibraryView: View {
 
     /// "Exportar áudio" (R15).
     private func export(_ row: LibraryRow) {
-        Task { exported = await ExportAction.run(itemID: row.id, store: services.generations) }
+        Task {
+            exported = await ExportAction.run(itemID: row.id, store: services.generations)
+            exportFailed = exported == nil
+        }
     }
 
     /// "Gerar de novo com outra voz" (R14).

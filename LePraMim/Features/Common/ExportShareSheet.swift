@@ -30,6 +30,9 @@ struct ExportShareSheet: UIViewControllerRepresentable {
 /// Exporta o áudio do item e devolve o arquivo para a folha (R15).
 @MainActor
 enum ExportAction {
+    /// E12 — exportação falhou (seção 15).
+    static let failureMessage = "Não foi possível exportar o áudio. Tente de novo."
+
     /// Lê o item no store e exporta; nulo se a R15 não permitir ou falhar.
     static func run(itemID: UUID, store: GenerationStore) async -> ExportedFile? {
         guard let snapshot = try? await store.playerSnapshot(itemID: itemID),

@@ -91,4 +91,10 @@ final class AudioExporterTests: XCTestCase {
         let leftovers = try FileManager.default.contentsOfDirectory(atPath: output.path)
         XCTAssertTrue(leftovers.isEmpty, "sobrou: \(leftovers)")
     }
+
+    /// E12 (seção 15): copy da falha de exportação.
+    @MainActor
+    func testExportFailureCopy() {
+        XCTAssertEqual(ExportAction.failureMessage, "Não foi possível exportar o áudio. Tente de novo.")
+    }
 }

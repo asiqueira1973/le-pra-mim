@@ -15,6 +15,7 @@ struct PlayerView: View {
     @State private var showDetails = false
     @State private var exported: ExportedFile?
     @State private var lastExport: URL?
+    @State private var exportFailed = false
     @State private var review: ReviewModel?
 
     /// Monta a tela.
@@ -66,6 +67,9 @@ struct PlayerView: View {
                     .navigationBarTitleDisplayMode(.inline)
             }
             .presentationDetents([.medium, .large])
+        }
+        .alert(ExportAction.failureMessage, isPresented: $exportFailed) {
+            Button("OK", role: .cancel) {}
         }
         // Fechar a folha de qualquer jeito (botão ou gesto) apaga o temporário (R15).
         .sheet(item: $exported, onDismiss: { lastExport.map(AudioExporter.cleanUp) }, content: { file in
@@ -336,7 +340,10 @@ struct PlayerView: View {
     /// "Exportar áudio" (R15).
     private func export() {
         guard let itemID = player.itemID else { return }
-        Task { exported = await ExportAction.run(itemID: itemID, store: services.generations) }
+        Task {
+            exported = await ExportAction.run(itemID: itemID, store: services.generations)
+            exportFailed = exported == nil
+        }
     }
 
     /// "Gerar de novo com outra voz" (R14).
