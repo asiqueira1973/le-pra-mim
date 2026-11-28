@@ -38,6 +38,14 @@ enum GenerationStoreError: Error, Equatable {
     case itemJaTemGeracao
 }
 
+/// Quem cria gerações: o `GenerationStore` real, ou um falso nos testes.
+protocol GenerationCreating: Sendable {
+    /// Cria a geração do item com seus trechos (ver `GenerationStore`).
+    func createGeneration(itemID: UUID, request: GenerationRequest, chunks: [ChunkDraft]) async throws -> UUID
+}
+
+extension GenerationStore: GenerationCreating {}
+
 /// Único ponto de escrita de gerações e trechos (spec, seção 7.5). É um
 /// `ModelActor` porque a geração roda fora da thread principal (seção 4.1).
 actor GenerationStore: ModelActor {

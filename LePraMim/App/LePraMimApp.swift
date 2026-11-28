@@ -24,12 +24,42 @@ struct LePraMimApp: App {
 }
 
 /// Tela raiz provisória (épico 8.0). Será trocada pela Biblioteca no 8.9.
+/// Em DEBUG, `-demoScreen review` abre a T5 com o conteúdo de demonstração,
+/// para conferir a tela no simulador (seção 22.1).
 struct RootView: View {
-    /// Mostra só o nome do app.
+    @Environment(AppServices.self) private var services
+    @State private var demoReview: ReviewModel?
+
+    /// Mostra o nome do app e, no modo de demonstração, a folha pedida.
     var body: some View {
         NavigationStack {
             Text("Lê pra Mim")
                 .font(.largeTitle)
         }
+        .sheet(item: $demoReview) { model in
+            ReviewView(model: model, library: services.library, generations: services.generations) { _ in
+                demoReview = nil
+            }
+        }
+        .task {
+            #if DEBUG
+            if DemoScreen.requested == "review" { demoReview = ReviewModel(document: DemoContent.domCasmurro) }
+            #endif
+        }
     }
 }
+
+#if DEBUG
+/// Atalho de desenvolvimento: `-demoScreen <nome>` abre uma tela direto.
+enum DemoScreen {
+    /// Nome da tela pedida na linha de comando, se houver.
+    static var requested: String? {
+        let arguments = ProcessInfo.processInfo.arguments
+        guard let index = arguments.firstIndex(of: "-demoScreen"), index + 1 < arguments.count else { return nil }
+        return arguments[index + 1]
+    }
+}
+#endif
+
+/// Permite usar o modelo da T5 como item de `.sheet(item:)`.
+extension ReviewModel: Identifiable {}

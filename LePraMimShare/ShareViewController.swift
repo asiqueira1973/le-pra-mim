@@ -101,7 +101,7 @@ struct ShareSheetView: View {
             case .saved:
                 Image(systemName: "checkmark.circle.fill")
                     .font(.largeTitle)
-                    .foregroundStyle(.tint)
+                    .foregroundStyle(.primary)
                     .accessibilityHidden(true)
                 Text("Salvo no Lê pra Mim")
                     .font(.headline)
@@ -115,10 +115,15 @@ struct ShareSheetView: View {
                     .multilineTextAlignment(.center)
             }
             if state.status != .saving {
-                Button("OK", action: onDone)
-                    .buttonStyle(.borderedProminent)
-                    .buttonBorderShape(.capsule)
-                    .controlSize(.large)
+                Button(action: onDone) {
+                    Text("OK").frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.borderedProminent)
+                .buttonBorderShape(.capsule)
+                .controlSize(.large)
+                // Mesma regra da seção 16: pílula na cor do texto, sem segundo acento.
+                .tint(Color(uiColor: .label))
+                .foregroundStyle(Color(uiColor: .systemBackground))
             }
         }
         .padding(24)

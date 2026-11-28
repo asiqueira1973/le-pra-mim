@@ -20,7 +20,7 @@ final class AppServices {
     /// Abre o store no App Group, ou em memória com `-demoData` (seção 22.2,
     /// só em DEBUG). Se o store em disco não abrir, cai em memória para o app
     /// não fechar — a falha aparece no console de desenvolvimento.
-    init(inMemory: Bool = AppServices.isDemoMode) {
+    init(inMemory: Bool = AppServices.isDemoMode || AppServices.isDemoScreen) {
         let container: ModelContainer
         do {
             container = try LocalStore.makeContainer(inMemory: inMemory)
@@ -46,6 +46,15 @@ final class AppServices {
         guard !isDemo else { return }
         let result = await inbox.process()
         if result != InboxResult() { lastInboxResult = result }
+    }
+
+    /// `-demoScreen` (atalho de desenvolvimento) também usa store em memória.
+    static var isDemoScreen: Bool {
+        #if DEBUG
+        ProcessInfo.processInfo.arguments.contains("-demoScreen")
+        #else
+        false
+        #endif
     }
 
     /// `-demoData` só existe em build de desenvolvimento (seção 22.2).

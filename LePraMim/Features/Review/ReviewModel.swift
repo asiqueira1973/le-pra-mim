@@ -1,0 +1,117 @@
+import Foundation
+
+/// Estado da tela Revisar e salvar (T5, épico 8.3): o documento importado, a
+/// voz escolhida e as estimativas de duração (R6) e custo (R9), recalculadas
+/// sempre que o texto ou a voz mudam.
+@MainActor
+@Observable
+final class ReviewModel {
+    /// Documento em revisão; o texto muda pela tela Editar texto (T7).
+    private(set) var document: ImportedDocument
+    /// Voz escolhida na T6.
+    var voice: VoiceSelection
+    /// Saldo de créditos da ElevenLabs, quando conhecido (8.5).
+    var saldoCreditos: Int?
+    /// "Criar áudio" em andamento: o botão fica desativado e um segundo toque
+    /// não cria outro item.
+    private(set) var isCreatingAudio = false
+    private let keys: any KeyAvailability
+    private let clock: any AppClock
+
+    /// Começa com a voz padrão utilizável (voz do iPhone sem chave).
+    init(document: ImportedDocument, voice: VoiceSelection? = nil, keys: any KeyAvailability = NoKeys(),
+         preferences: Preferences = Preferences(), clock: any AppClock = SystemClock()) {
+        self.document = document
+        self.keys = keys
+        self.clock = clock
+        self.voice = voice ?? ProviderAvailability.initialVoice(preferences: preferences, keys: keys, language: document.idioma)
+    }
+
+    /// Caracteres do texto atual.
+    var characterCount: Int { document.texto.count }
+
+    /// Duração estimada ("3 min", R6).
+    var durationText: String { Estimates.duracaoTexto(caracteres: characterCount) }
+
+    /// Linha abaixo do título: "3 min · alexandresiqueira.substack.com" ou o nome do arquivo.
+    var subtitle: String {
+        [durationText, document.dominio ?? document.nomeArquivo].compactMap { $0 }.joined(separator: " · ")
+    }
+
+    /// Custo estimado com a voz atual (R9).
+    var cost: CostEstimate {
+        Estimates.custo(caracteres: characterCount, provedor: voice.provedor, modelo: voice.modelo, em: clock.now)
+    }
+
+    /// Texto da linha "Custo estimado": "Grátis", "~US$ 0,03–0,05" ou créditos.
+    var costText: String { Estimates.custoTexto(cost, saldoCreditos: saldoCreditos) }
+
+    /// Há texto útil para salvar (R2: mínimo 1 caractere).
+    var canSave: Bool { document.texto.contains { !$0.isWhitespace } }
+
+    /// A-CUSTO: provedor pago com mais de 30.000 caracteres (R2, critério 8.3).
+    var needsLongTextWarning: Bool {
+        voice.provedor.isPaid && characterCount > TextLimits.longTextCostWarning
+    }
+
+    /// Mensagem do aviso A-CUSTO com a faixa de custo (seção 15). Sem o "~"
+    /// da linha de custo: a frase já diz "cerca de".
+    var longTextWarningMessage: String {
+        let faixa = Estimates.faixaTexto(cost).map { String($0.drop { $0 == "~" }) }
+            ?? String(Estimates.custoTexto(cost).drop { $0 == "≈" || $0 == " " })
+        return "Este texto é longo e deve custar cerca de \(faixa). Quer criar o áudio mesmo assim?"
+    }
+
+    /// Provedores da T6 e se cada um pode ser escolhido agora (critério 8.3).
+    var providers: [(provedor: Provedor, usable: Bool)] {
+        ProviderAvailability.listed.map { ($0, ProviderAvailability.isUsable($0, keys: keys)) }
+    }
+
+    /// Troca o texto (T7). A contagem, a duração e o custo se recalculam na hora;
+    /// `contagemCaracteres` é recalculada de novo ao salvar (seção 7.5).
+    func updateText(_ text: String) {
+        document.texto = text
+    }
+
+    /// Troca a voz, se o provedor for utilizável.
+    func selectVoice(_ selection: VoiceSelection) {
+        guard ProviderAvailability.isUsable(selection.provedor, keys: keys) else { return }
+        voice = selection
+    }
+
+    /// "Salvar": cria o item só com texto, sem geração (critério 8.3).
+    /// - Returns: o item salvo.
+    @discardableResult
+    func save(using library: LibraryRepository) throws -> ItemBiblioteca {
+        let item = document.makeItem(agora: clock.now)
+        try library.save(item)
+        return item
+    }
+
+    /// "Criar áudio": salva o item, fatia o texto (R5) e cria a geração com a
+    /// voz e o custo estimado (critério 8.3). Quem chama abre o player em
+    /// "Preparando". O aviso A-CUSTO é mostrado antes, pela tela.
+    /// Se a geração não puder ser criada, desfaz o item salvo (nada de item sem
+    /// geração por erro); um segundo toque enquanto o primeiro roda é ignorado.
+    /// - Returns: o id do item e da geração criados, ou nulo se já havia uma
+    ///   criação em andamento.
+    func createAudio(library: LibraryRepository, generations: any GenerationCreating) async throws -> (item: UUID, generation: UUID)? {
+        guard !isCreatingAudio else { return nil }
+        isCreatingAudio = true
+        defer { isCreatingAudio = false }
+        let item = try save(using: library)
+        let estimate = cost
+        let request = GenerationRequest(
+            provedor: voice.provedor, modelo: voice.modelo, vozId: voice.vozId, vozNome: voice.vozNome,
+            custoEstimadoMin: estimate.usdMin, custoEstimadoMax: estimate.usdMax, creditosEstimados: estimate.creditos
+        )
+        let chunks = Chunker.chunk(item.texto, limit: voice.provedor.chunkLimit)
+        do {
+            let generationID = try await generations.createGeneration(itemID: item.id, request: request, chunks: chunks)
+            return (item.id, generationID)
+        } catch {
+            try? library.delete(item)
+            throw error
+        }
+    }
+}
