@@ -17,13 +17,15 @@ final class ReviewModel {
     private(set) var isCreatingAudio = false
     private let keys: any KeyAvailability
     private let clock: any AppClock
+    private let preferences: Preferences
 
     /// Começa com a voz padrão utilizável (voz do iPhone sem chave).
-    init(document: ImportedDocument, voice: VoiceSelection? = nil, keys: any KeyAvailability = NoKeys(),
+    init(document: ImportedDocument, voice: VoiceSelection? = nil, keys: any KeyAvailability = KeychainStore(),
          preferences: Preferences = Preferences(), clock: any AppClock = SystemClock()) {
         self.document = document
         self.keys = keys
         self.clock = clock
+        self.preferences = preferences
         self.voice = voice ?? ProviderAvailability.initialVoice(preferences: preferences, keys: keys, language: document.idioma)
     }
 
@@ -65,6 +67,12 @@ final class ReviewModel {
     /// Provedores da T6 e se cada um pode ser escolhido agora (critério 8.3).
     var providers: [(provedor: Provedor, usable: Bool)] {
         ProviderAvailability.listed.map { ($0, ProviderAvailability.isUsable($0, keys: keys)) }
+    }
+
+    /// Vozes de um provedor pago conectado (do catálogo salvo, R16) e o modelo
+    /// escolhido para ele, para a T6.
+    func paidVoices(for provedor: Provedor, catalog: ProviderCatalog = ProviderCatalog()) -> (model: String?, voices: [Voice]) {
+        (preferences.config(for: provedor).modelID, catalog.cached(provedor)?.voices ?? [])
     }
 
     /// Troca o texto (T7). A contagem, a duração e o custo se recalculam na hora;

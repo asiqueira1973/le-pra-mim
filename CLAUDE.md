@@ -28,7 +28,7 @@ Saída saudável termina em `==> verify.sh: tudo certo` com código 0. Nenhum é
 ## Pegadinhas
 - Chave de API só no Keychain (`kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly`, service `lepramim.<provedor>`) e só no header da requisição ao host oficial. Nunca em log, URL (Gemini: `x-goog-api-key`, nunca `?key=`), UserDefaults, SwiftData, cache ou mensagem de erro.
 - Schema SwiftData publicado é imutável: mudança vira `SchemaV2` + `MigrationStage` (hook `guard-schema.sh`).
-- Gemini devolve PCM 24 kHz/16 bit/mono **sem cabeçalho**; converter para `.m4a` AAC 64 kbps (R17).
+- Gemini devolve áudio 24 kHz/16 bit/mono: PCM **sem cabeçalho** nos modelos antigos e com streaming, mas **WAV com cabeçalho RIFF** no 3.8 sem streaming (doc de 27/11/2026). Detectar os dois e converter para `.m4a` AAC 64 kbps (R17).
 - `AVSpeechSynthesizer.write` com buffers `Float32` (PV3); voz do iPhone nunca é exportada (R15).
 - `.xcodeproj` é gerado; edite `project.yml`. `TARGETED_DEVICE_FAMILY "1"` em cada target.
 - Só há simulador iOS 26.1 instalado; iOS 18 se testa em aparelho (roteiro manual).

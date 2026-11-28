@@ -18,3 +18,9 @@ type_body_length:
   warning: 400
 file_length:
   warning: 600
+# Respostas das APIs (Codable) aninham CodingKeys dentro de structs privadas.
+nesting:
+  type_level: 3
+# Testes devolvem (modelo, preferências, catálogo) do mesmo cenário.
+large_tuple:
+  warning: 4

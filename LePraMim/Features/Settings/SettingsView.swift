@@ -1,0 +1,95 @@
+import SwiftUI
+
+/// T12 — Ajustes (folha). No épico 8.5 só a seção Voz: provedor padrão e um
+/// link por provedor com o status ("Conectado" / "Sem chave"). As seções
+/// Biblioteca, Aparência, Reprodução e Sobre entram no épico 8.9.
+struct SettingsView: View {
+    let preferences: Preferences
+    let keychain: KeychainStore
+    @State private var defaultProvider: Provedor
+    @State private var refreshID = UUID()
+    @Environment(\.dismiss) private var dismiss
+
+    /// Lê o provedor padrão gravado (sem escolha: voz do iPhone).
+    init(preferences: Preferences = Preferences(), keychain: KeychainStore = KeychainStore()) {
+        self.preferences = preferences
+        self.keychain = keychain
+        _defaultProvider = State(initialValue: preferences.defaultVoice?.provedor ?? .vozIphone)
+    }
+
+    /// Seção Voz.
+    var body: some View {
+        NavigationStack {
+            List {
+                Section("Voz") {
+                    Picker("Provedor padrão", selection: $defaultProvider) {
+                        ForEach(usableProviders, id: \.self) { provedor in
+                            Text(provedor.displayName).tag(provedor)
+                        }
+                    }
+                    .pickerStyle(.menu)
+                    // Valor em cinza: o laranja fica para progresso e estado ativo (seção 16).
+                    .tint(Color.secondary)
+                    NavigationLink(Provedor.vozIphone.displayName) {
+                        IphoneVoicesView(preferences: preferences)
+                    }
+                    ForEach(paidProviders, id: \.self) { provedor in
+                        NavigationLink {
+                            ProviderView(model: ProviderSettingsModel(provedor: provedor, keychain: keychain, preferences: preferences))
+                                .onDisappear { refreshID = UUID() }
+                        } label: {
+                            LabeledContent(provedor.displayName, value: keychain.hasKey(for: provedor) ? "Conectado" : "Sem chave")
+                        }
+                    }
+                }
+                .id(refreshID)
+            }
+            .listStyle(.insetGrouped)
+            .navigationTitle("Ajustes")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Fechar") { dismiss() }
+                }
+            }
+            .onChange(of: defaultProvider) { _, provedor in setDefault(provedor) }
+            .onAppear { defaultProvider = preferences.defaultVoice?.provedor ?? .vozIphone }
+        }
+    }
+
+    /// Provedores que podem ser o padrão: voz do iPhone e os conectados.
+    private var usableProviders: [Provedor] {
+        _ = refreshID
+        return ProviderAvailability.listed.filter { ProviderAvailability.isUsable($0, keys: keychain) }
+    }
+
+    /// Provedores pagos exibidos (OpenAI só com a flag, P1).
+    private var paidProviders: [Provedor] {
+        ProviderAvailability.listed.filter { $0 != .vozIphone }
+    }
+
+    /// Grava o provedor padrão com o modelo e a voz escolhidos para ele.
+    private func setDefault(_ provedor: Provedor) {
+        guard (preferences.defaultVoice?.provedor ?? .vozIphone) != provedor else { return }
+        if provedor == .vozIphone {
+            preferences.defaultVoice = nil
+            return
+        }
+        var config = preferences.config(for: provedor)
+        // Provedor conectado ainda sem voz escolhida: usa o padrão do catálogo (R16).
+        if config.voiceID == nil, let cached = ProviderCatalog().cached(provedor) {
+            config.modelID = config.modelID ?? ProviderDirectory.defaultModel(provedor, from: cached.models)?.id
+            let voice = ProviderDirectory.defaultVoice(provedor, from: cached.voices)
+            config.voiceID = voice?.id
+            config.voiceName = voice?.name
+            preferences.setConfig(config, for: provedor)
+        }
+        guard let voiceID = config.voiceID else {
+            // Sem catálogo ainda: o menu volta para o padrão atual.
+            defaultProvider = preferences.defaultVoice?.provedor ?? .vozIphone
+            return
+        }
+        preferences.defaultVoice = VoiceSelection(provedor: provedor, modelo: config.modelID, vozId: voiceID,
+                                                  vozNome: config.voiceName ?? voiceID)
+    }
+}

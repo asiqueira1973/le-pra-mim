@@ -17,7 +17,7 @@ struct VoicePickerView: View {
                 ForEach(model.providers.filter { $0.provedor != .vozIphone }, id: \.provedor) { entry in
                     Section(entry.provedor.displayName) {
                         if entry.usable {
-                            Text(model.voice.provedor == entry.provedor ? model.voice.vozNome : entry.provedor.displayName)
+                            paidVoices(entry.provedor)
                         } else {
                             Text("Configurar chave")
                                 .foregroundStyle(.secondary)
@@ -32,6 +32,26 @@ struct VoicePickerView: View {
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("OK") { dismiss() }
+                }
+            }
+        }
+    }
+
+    /// Vozes de um provedor pago conectado, com o modelo escolhido nos Ajustes.
+    @ViewBuilder private func paidVoices(_ provedor: Provedor) -> some View {
+        let catalog = model.paidVoices(for: provedor)
+        ForEach(catalog.voices) { voice in
+            Button {
+                model.selectVoice(VoiceSelection(provedor: provedor, modelo: catalog.model, vozId: voice.id, vozNome: voice.name))
+            } label: {
+                HStack {
+                    Text(voice.name).foregroundStyle(Color.primary)
+                    Spacer()
+                    if model.voice.provedor == provedor, model.voice.vozId == voice.id {
+                        Image(systemName: "checkmark")
+                            .foregroundStyle(.tint)
+                            .accessibilityLabel("Selecionada")
+                    }
                 }
             }
         }

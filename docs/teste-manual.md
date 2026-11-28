@@ -18,5 +18,13 @@ Itens que dependem de aparelho, rede ou outro app (spec, seção 22). Marque com
 - [ ] Com uma voz aprimorada ou premium baixada em Ajustes > Acessibilidade > Conteúdo Falado, ela aparece no grupo certo da T16 e a dica de download some.
 - [ ] O botão de amostra toca a frase "Olá. Esta é a voz que vai ler seus artigos e documentos." e, tocado de novo, para.
 
+## Épico 8.5 — Provedores e chaves (com a sua chave, digitada por você no aparelho)
+- [ ] Google Gemini: chave válida conecta, mostra `••••` + 4 últimos, lista os modelos com o Flash-Lite escolhido e a voz Kore.
+- [ ] Chave errada mostra "A chave da Google Gemini foi recusada. Confira a chave em Ajustes > Voz > Google Gemini." e não fica gravada.
+- [ ] ElevenLabs: conecta, mostra "Créditos: N de M" e as vozes da sua conta.
+- [ ] Modo avião depois de conectar: a tela mostra "Lista salva em <data>" e os menus continuam com a lista.
+- [ ] Remover a chave do provedor padrão: o padrão volta para "Voz do iPhone".
+- [ ] Restaurar um backup deste iPhone em outro aparelho: o app volta sem chave (Keychain `ThisDeviceOnly` não migra). Obs.: no iOS, item do Keychain pode sobreviver à desinstalação do app no mesmo aparelho; "Remover chave" é o caminho para apagar.
+
 ## Épicos seguintes
 (adicionados a cada épico: geração com tela bloqueada em iOS 18 e 26, ligação no meio da reprodução, AirPlay, VoiceOver, chave revogada no meio da geração, 3 artigos por provedor para o preâmbulo do Gemini.)
