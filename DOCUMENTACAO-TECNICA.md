@@ -690,3 +690,17 @@ Estes quatro pontos apareceram na comparação entre código e spec. Os testes q
 | E12 | Copy para falha de exportação | **Criada em 28/11/2026:** "Não foi possível exportar o áudio. Tente de novo." (alerta na Biblioteca e no player) |
 
 Já decididas: P1 (OpenAI entra com os modelos `tts` da conta, 27/11/2026) e P4 (sem "Zerar histórico" no v1).
+
+## 10. Funcionalidades acrescentadas em 28/11/2026 (épicos 8.12 e 8.13)
+
+### 10.1 Compartilhar de outros apps (R23)
+- `Shared/SharedLinkExtractor` (compila no app e na Share Extension): `firstWebURL(in:)` devolve o primeiro link `http(s)` de um texto pelo `NSDataDetector`, sem pontuação final (um `)` só sai se não fecha `(` do endereço); `webURL(fromSharedItem:)` aceita `URL`, `String`, `NSString` e `Data`, todos pela mesma regra (host obrigatório; `file://` não conta).
+- `ShareViewController`: lê primeiro o resultado do Safari (com HTML); senão `public.url` e `public.plain-text`. Sem link: SH2. Continua só gravando a caixa de entrada (R4), sem SwiftData na extensão.
+- `Info.plist` da extensão: ativação também por texto (`NSExtensionActivationSupportsText`). Ao compartilhar texto sem link (ex.: Notas) a folha mostra SH2.
+- Páginas que exigem login (X, LinkedIn, Medium para membros) chegam sem o login da pessoa: viram item com texto curto (E3 ao abrir).
+
+### 10.2 Importar links em lote (R24, T23)
+- `Import/LinkListParser`: `isLinkList(_:isCSV:)` — todas as linhas não vazias são link; em `.txt` a linha inteira, em `.csv` a primeira coluna (aspas respeitadas) com uma linha de cabeçalho aceita. `parse(_:existing:isCSV:)` limpa cada link (R1), tira repetidos, pula os que já estão na biblioteca (`LibraryRepository.existingSourceURLs()`, inclui arquivados) e fica com os primeiros 20 novos.
+- `Import/BatchImporter` (`@MainActor`): um link por vez pelo `ArticleExtractor`; cada link vira `ItemBiblioteca` com `origem = link`, só texto (nenhuma geração — princípio 5) e selo "Novo"; texto curto é salvo; erro conta como falha e segue; `cancel()` para depois do link em andamento.
+- `Features/Library/BatchImportView` (T23) dentro do fluxo Adicionar: arquivo `.txt`/`.csv` escolhido no Arquivos que é lista de links abre a T23 (B1–B4); depois progresso (B5) e resultado (B6, segunda frase só com falha). `.csv` que não é lista: E6. `.txt` que não é lista: importado como documento.
+- Telas → dados: T23 lê `ItemBiblioteca.urlOrigem` (repetidos) e escreve `ItemBiblioteca` pelo `LibraryRepository.save`.

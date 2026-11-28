@@ -17,7 +17,8 @@ O app é gratuito e **não tem servidor**. Não há conta, assinatura nem crédi
 
 ## Principais funcionalidades
 
-- Importa artigo por link ou pelo menu Compartilhar do Safari e de outros apps.
+- Importa artigo por link ou pelo menu Compartilhar do Safari e de outros apps, como Substack, Medium, X e LinkedIn.
+- Importa em lote um arquivo `.txt` ou `.csv` com até 20 links, um por linha.
 - Importa PDF com texto, Word (.docx), .txt, .md, .rtf e .html do app Arquivos.
 - Quatro provedores de voz: voz do iPhone (grátis), OpenAI, Google Gemini e ElevenLabs, com escolha de modelo e voz e amostra antes de usar.
 - Custo estimado antes de gerar e tela de Uso com o gasto estimado por provedor.
