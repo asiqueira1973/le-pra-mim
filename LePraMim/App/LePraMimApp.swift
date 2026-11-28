@@ -23,65 +23,64 @@ struct LePraMimApp: App {
     }
 }
 
-/// Tela raiz provisória (épico 8.0). Será trocada pela Biblioteca no 8.9.
-/// Já mostra o mini player (T11) e abre o player (T10).
-/// Em DEBUG, `-demoScreen <review|iphoneVoices|settings|provider>` abre a T5, T16, T12 ou T13, com o conteúdo de demonstração,
-/// para conferir a tela no simulador (seção 22.1).
+/// Raiz do app: a Biblioteca (T2), com a aparência escolhida nos Ajustes.
+/// Em DEBUG, `-demoScreen <review|iphoneVoices|settings|provider|player>`
+/// abre uma tela direto, com o conteúdo de demonstração (seção 22.1).
 struct RootView: View {
     @Environment(AppServices.self) private var services
     @State private var demoReview: ReviewModel?
-    @State private var showPlayer = false
     @State private var demoIphoneVoices = false
     @State private var demoSettings = false
     @State private var demoProvider = false
+    @State private var showPlayer = false
 
-    /// Mostra o nome do app e, no modo de demonstração, a folha pedida.
+    /// Biblioteca e folhas de demonstração.
     var body: some View {
-        NavigationStack {
-            Text("Lê pra Mim")
-                .font(.largeTitle)
-        }
-        .safeAreaInset(edge: .bottom) {
-            if services.player.snapshot != nil {
-                MiniPlayerView(player: services.player) { showPlayer = true }
+        LibraryView(services: services)
+            .preferredColorScheme(Self.scheme(services.appearance))
+            .sheet(item: $demoReview) { model in
+                ReviewView(model: model, library: services.library, generations: services.generations,
+                           enqueue: { await services.enqueue($0) }, onFinish: { _ in demoReview = nil },
+                           onAudioCreated: { itemID in openPlayer(itemID) })
             }
-        }
-        .fullScreenCover(isPresented: $showPlayer) {
-            PlayerView(player: services.player, services: services)
-        }
-        .sheet(item: $demoReview) { model in
-            ReviewView(model: model, library: services.library, generations: services.generations,
-                       enqueue: { await services.enqueue($0) }, onFinish: { _ in demoReview = nil },
-                       onAudioCreated: { itemID in openPlayer(itemID) })
-        }
-        .sheet(isPresented: $demoIphoneVoices) {
-            NavigationStack { IphoneVoicesView() }
-        }
-        .sheet(isPresented: $demoSettings) { SettingsView(generations: services.generations) }
-        .sheet(isPresented: $demoProvider) {
-            NavigationStack { ProviderView(model: ProviderSettingsModel(provedor: .gemini)) }
-        }
-        .task {
-            #if DEBUG
-            switch DemoScreen.requested {
-            case "review": demoReview = ReviewModel(document: DemoContent.domCasmurro)
-            case "iphoneVoices": demoIphoneVoices = true
-            case "settings": demoSettings = true
-            case "player": await startDemoPlayback()
-            case "provider": demoProvider = true
-            default: break
+            .sheet(isPresented: $demoIphoneVoices) {
+                NavigationStack { IphoneVoicesView() }
             }
-            #endif
+            .sheet(isPresented: $demoSettings) { SettingsView(generations: services.generations, services: services) }
+            .sheet(isPresented: $demoProvider) {
+                NavigationStack { ProviderView(model: ProviderSettingsModel(provedor: .gemini)) }
+            }
+            .fullScreenCover(isPresented: $showPlayer) {
+                PlayerView(player: services.player, services: services)
+            }
+            .task {
+                #if DEBUG
+                switch DemoScreen.requested {
+                case "review": demoReview = ReviewModel(document: DemoContent.domCasmurro)
+                case "iphoneVoices": demoIphoneVoices = true
+                case "settings": demoSettings = true
+                case "provider": demoProvider = true
+                case "player": await startDemoPlayback()
+                default: break
+                }
+                #endif
+            }
+    }
+
+    /// Aparência → esquema de cor (nulo = sistema).
+    static func scheme(_ appearance: Appearance) -> ColorScheme? {
+        switch appearance {
+        case .sistema: nil
+        case .claro: .light
+        case .escuro: .dark
         }
     }
-}
 
-extension RootView {
-    /// Fecha a revisão e abre o player do item (T10).
+    /// Fecha a revisão de demonstração e abre o player do item (T10).
     func openPlayer(_ itemID: UUID) {
         demoReview = nil
         Task {
-            await services.player.load(itemID: itemID)
+            await services.openInPlayer(itemID)
             showPlayer = true
         }
     }

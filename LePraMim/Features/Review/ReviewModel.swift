@@ -6,6 +6,17 @@ import Foundation
 @MainActor
 @Observable
 final class ReviewModel {
+    /// De onde veio a revisão.
+    enum Mode: Equatable {
+        /// Importação nova (T3/T4/Share): "Salvar" cria o item.
+        case new
+        /// Item já salvo, sem áudio (tocar na Biblioteca): "Salvar" grava o texto.
+        case existing(UUID)
+        /// "Gerar de novo com outra voz" (R14): só voz, custo e "Criar áudio".
+        case regenerate(UUID)
+    }
+
+    let mode: Mode
     /// Documento em revisão; o texto muda pela tela Editar texto (T7).
     private(set) var document: ImportedDocument
     /// Voz escolhida na T6.
@@ -20,9 +31,11 @@ final class ReviewModel {
     private let preferences: Preferences
 
     /// Começa com a voz padrão utilizável (voz do iPhone sem chave).
-    init(document: ImportedDocument, voice: VoiceSelection? = nil, keys: any KeyAvailability = KeychainStore(),
-         preferences: Preferences = Preferences(), clock: any AppClock = SystemClock()) {
+    init(document: ImportedDocument, mode: Mode = .new, voice: VoiceSelection? = nil,
+         keys: any KeyAvailability = KeychainStore(), preferences: Preferences = Preferences(),
+         clock: any AppClock = SystemClock()) {
         self.document = document
+        self.mode = mode
         self.keys = keys
         self.clock = clock
         self.preferences = preferences
@@ -87,13 +100,37 @@ final class ReviewModel {
         voice = selection
     }
 
-    /// "Salvar": cria o item só com texto, sem geração (critério 8.3).
+    /// Revisão de um item já salvo (Biblioteca): sem áudio, ou para gerar de
+    /// novo com outra voz (R14).
+    convenience init(item: ItemBiblioteca, regenerate: Bool, keys: any KeyAvailability = KeychainStore(),
+                     preferences: Preferences = Preferences()) {
+        let document = ImportedDocument(
+            titulo: item.titulo, autor: item.autor, texto: item.texto, origem: item.origem, urlOrigem: item.urlOrigem,
+            dominio: item.dominio, nomeArquivo: item.nomeArquivo, tipoDocumento: item.tipoDocumento,
+            idioma: item.idioma, imagemCapa: item.imagemCapa
+        )
+        self.init(document: document, mode: regenerate ? .regenerate(item.id) : .existing(item.id),
+                  keys: keys, preferences: preferences)
+    }
+
+    /// "Salvar": item novo é criado só com texto, sem geração (critério 8.3);
+    /// item já salvo tem o texto atualizado (contagem recalculada).
     /// - Returns: o item salvo.
     @discardableResult
     func save(using library: LibraryRepository) throws -> ItemBiblioteca {
-        let item = document.makeItem(agora: clock.now)
-        try library.save(item)
-        return item
+        switch mode {
+        case .new:
+            let item = document.makeItem(agora: clock.now)
+            try library.save(item)
+            return item
+        case .existing(let id), .regenerate(let id):
+            guard let item = try library.item(id: id) else { throw GenerationStoreError.itemNaoEncontrado }
+            if case .existing = mode, item.texto != document.texto {
+                item.texto = document.texto
+                try library.save(item)
+            }
+            return item
+        }
     }
 
     /// "Criar áudio": salva o item, fatia o texto (R5) e cria a geração com a
@@ -115,10 +152,16 @@ final class ReviewModel {
         )
         let chunks = Chunker.chunk(item.texto, limit: voice.provedor.chunkLimit)
         do {
-            let generationID = try await generations.createGeneration(itemID: item.id, request: request, chunks: chunks)
+            let generationID: UUID
+            if case .regenerate = mode {
+                generationID = try await generations.createReplacementGeneration(itemID: item.id, request: request, chunks: chunks)
+            } else {
+                generationID = try await generations.createGeneration(itemID: item.id, request: request, chunks: chunks)
+            }
             return (item.id, generationID)
         } catch {
-            try? library.delete(item)
+            // Só o item recém-criado é desfeito; item que já existia fica.
+            if mode == .new { try? library.delete(item) }
             throw error
         }
     }

@@ -127,6 +127,11 @@ private struct FailingGenerations: GenerationCreating {
     func createGeneration(itemID: UUID, request: GenerationRequest, chunks: [ChunkDraft]) async throws -> UUID {
         throw GenerationStoreError.itemNaoEncontrado
     }
+
+    /// Sempre lança erro.
+    func createReplacementGeneration(itemID: UUID, request: GenerationRequest, chunks: [ChunkDraft]) async throws -> UUID {
+        throw GenerationStoreError.itemNaoEncontrado
+    }
 }
 
 /// Testes de robustez de "Criar áudio" (achados do verificador no 8.3).

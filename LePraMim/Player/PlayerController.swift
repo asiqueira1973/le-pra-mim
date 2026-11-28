@@ -10,7 +10,7 @@ import Foundation
 @Observable
 final class PlayerController {
     /// Velocidades permitidas (critério 8.8).
-    static let rates: [Double] = [0.75, 1, 1.25, 1.5, 1.75, 2]
+    nonisolated static let rates: [Double] = [0.75, 1, 1.25, 1.5, 1.75, 2]
     /// Intervalo do relógio do player.
     private static let tick = 0.5
 

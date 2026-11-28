@@ -49,5 +49,13 @@ Itens que dependem de aparelho, rede ou outro app (spec, seção 22). Marque com
 - [ ] Gerar um texto longo com provedor pago e ouvir enquanto gera: quando o próximo trecho atrasa aparece "Gerando o próximo trecho…" e o som continua sozinho.
 - [ ] VoiceOver no player: todos os controles têm rótulo em português.
 
+## Épico 8.9 — Biblioteca e Ajustes
+- [ ] Colar um link real em Adicionar → Lendo a página → Revisar → Criar áudio → o player abre e a Biblioteca mostra "Gerando n de total".
+- [ ] Escolher um PDF no Arquivos → Revisar com o nome do arquivo.
+- [ ] Deslizar para a esquerda arquiva; Ajustes > Arquivados mostra o item e deslizar desarquiva.
+- [ ] Apagar pede "Apagar "<título>"? O texto e o áudio serão removidos deste iPhone."
+- [ ] Ajustes > Aparência > Escuro muda o app inteiro na hora.
+- [ ] Dynamic Type no maior tamanho de acessibilidade (AX3): Biblioteca e Player sem texto cortado.
+
 ## Épicos seguintes
 (adicionados a cada épico: geração com tela bloqueada em iOS 18 e 26, ligação no meio da reprodução, AirPlay, VoiceOver, chave revogada no meio da geração, 3 artigos por provedor para o preâmbulo do Gemini.)

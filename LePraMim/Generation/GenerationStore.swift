@@ -42,6 +42,8 @@ enum GenerationStoreError: Error, Equatable {
 protocol GenerationCreating: Sendable {
     /// Cria a geração do item com seus trechos (ver `GenerationStore`).
     func createGeneration(itemID: UUID, request: GenerationRequest, chunks: [ChunkDraft]) async throws -> UUID
+    /// Cria a geração que vai substituir a do item (R14).
+    func createReplacementGeneration(itemID: UUID, request: GenerationRequest, chunks: [ChunkDraft]) async throws -> UUID
 }
 
 extension GenerationStore: GenerationCreating {}

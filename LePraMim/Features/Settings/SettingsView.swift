@@ -1,22 +1,30 @@
 import SwiftUI
 
-/// T12 — Ajustes (folha). No épico 8.5 só a seção Voz: provedor padrão e um
-/// link por provedor com o status ("Conectado" / "Sem chave"). As seções
-/// Biblioteca, Aparência, Reprodução e Sobre entram no épico 8.9.
+/// T12 — Ajustes (folha): Voz (provedor padrão e status de cada provedor),
+/// Biblioteca (Uso, Armazenamento, Arquivados), Aparência, Reprodução
+/// (velocidade padrão) e Sobre (Privacidade, Sobre o Lê pra Mim).
 struct SettingsView: View {
     let preferences: Preferences
     let keychain: KeychainStore
     /// Grava o gasto das amostras (R10): `GenerationStore.recordSpend`.
     var generations: GenerationStore?
+    /// Serviços do app (Uso, Armazenamento, Arquivados); nulo nas prévias.
+    var services: AppServices?
+    @State private var appearance: Appearance
+    @State private var defaultRate: Double
     @State private var defaultProvider: Provedor
     @State private var refreshID = UUID()
     @Environment(\.dismiss) private var dismiss
 
     /// Lê o provedor padrão gravado (sem escolha: voz do iPhone).
-    init(preferences: Preferences = Preferences(), keychain: KeychainStore = KeychainStore(), generations: GenerationStore? = nil) {
+    init(preferences: Preferences = Preferences(), keychain: KeychainStore = KeychainStore(),
+         generations: GenerationStore? = nil, services: AppServices? = nil) {
         self.preferences = preferences
         self.keychain = keychain
         self.generations = generations
+        self.services = services
+        _appearance = State(initialValue: preferences.appearance)
+        _defaultRate = State(initialValue: preferences.defaultRate)
         _defaultProvider = State(initialValue: preferences.defaultVoice?.provedor ?? .vozIphone)
     }
 
@@ -49,6 +57,31 @@ struct SettingsView: View {
                     }
                 }
                 .id(refreshID)
+                if let services {
+                    Section("Biblioteca") {
+                        NavigationLink("Uso") { UsageView(services: services) }
+                        NavigationLink("Armazenamento") { StorageView(services: services) }
+                        NavigationLink("Arquivados") { ArchivedView(services: services) }
+                    }
+                }
+                Section("Aparência") {
+                    Picker("Aparência", selection: $appearance) {
+                        ForEach(Appearance.allCases) { Text($0.title).tag($0) }
+                    }
+                    .pickerStyle(.menu)
+                    .tint(Color.secondary)
+                }
+                Section("Reprodução") {
+                    Picker("Velocidade padrão", selection: $defaultRate) {
+                        ForEach(PlayerController.rates, id: \.self) { Text(PlayerView.rateLabel($0)).tag($0) }
+                    }
+                    .pickerStyle(.menu)
+                    .tint(Color.secondary)
+                }
+                Section("Sobre") {
+                    NavigationLink("Privacidade") { PrivacyView() }
+                    NavigationLink("Sobre o Lê pra Mim") { AboutView() }
+                }
             }
             .listStyle(.insetGrouped)
             .navigationTitle("Ajustes")
@@ -59,6 +92,11 @@ struct SettingsView: View {
                 }
             }
             .onChange(of: defaultProvider) { _, provedor in setDefault(provedor) }
+            .onChange(of: appearance) { _, value in
+                preferences.appearance = value
+                services?.appearanceChanged()
+            }
+            .onChange(of: defaultRate) { _, value in preferences.defaultRate = value }
             .onAppear { defaultProvider = preferences.defaultVoice?.provedor ?? .vozIphone }
         }
     }

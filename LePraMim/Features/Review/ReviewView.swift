@@ -45,8 +45,10 @@ struct ReviewView: View {
                     }
                 }
                 Section {
-                    NavigationLink("Editar texto") {
-                        EditTextView(text: model.document.texto) { model.updateText($0) }
+                    if model.mode.canEditText {
+                        NavigationLink("Editar texto") {
+                            EditTextView(text: model.document.texto) { model.updateText($0) }
+                        }
                     }
                     NavigationLink("Detalhes da importação") {
                         ImportDetailsView(document: model.document)
@@ -60,9 +62,11 @@ struct ReviewView: View {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancelar") { onFinish(nil) }
                 }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Salvar", action: save)
-                        .disabled(!model.canSave || model.isCreatingAudio)
+                if model.mode.canEditText {
+                    ToolbarItem(placement: .confirmationAction) {
+                        Button("Salvar", action: save)
+                            .disabled(!model.canSave || model.isCreatingAudio)
+                    }
                 }
             }
             .safeAreaInset(edge: .bottom) {
@@ -126,5 +130,13 @@ struct ReviewView: View {
     private static func message(for error: any Error) -> String {
         if (error as? LibraryError) == .textoGrandeDemais { return ImportError.textoGrandeDemais.message }
         return "Não foi possível salvar."
+    }
+}
+
+extension ReviewModel.Mode {
+    /// "Editar texto" e "Salvar" não aparecem em "Gerar de novo com outra voz".
+    var canEditText: Bool {
+        if case .regenerate = self { return false }
+        return true
     }
 }

@@ -30,6 +30,10 @@ struct ProviderConfig: Sendable, Equatable, Codable {
 struct Preferences: @unchecked Sendable {
     private enum Key {
         static let defaultVoice = "vozPadrao"
+        static let appearance = "aparencia"
+        static let defaultRate = "velocidadePadrao"
+        static let lastPlayedItem = "ultimoItemTocado"
+        static let onboardingSeen = "boasVindasVistas"
         static func config(_ provedor: Provedor) -> String { "configProvedor.\(provedor.rawValue)" }
     }
 
@@ -45,6 +49,34 @@ struct Preferences: @unchecked Sendable {
     var defaultVoice: VoiceSelection? {
         get { decode(VoiceSelection.self, forKey: Key.defaultVoice) }
         nonmutating set { encode(newValue, forKey: Key.defaultVoice) }
+    }
+
+    /// Aparência (T12): sistema, claro ou escuro (seção 16).
+    var appearance: Appearance {
+        get { Appearance(rawValue: defaults.string(forKey: Key.appearance) ?? "") ?? .sistema }
+        nonmutating set { defaults.set(newValue.rawValue, forKey: Key.appearance) }
+    }
+
+    /// Velocidade padrão do player (T12, Reprodução).
+    var defaultRate: Double {
+        get {
+            let stored = defaults.double(forKey: Key.defaultRate)
+            return PlayerController.rates.contains(stored) ? stored : 1
+        }
+        nonmutating set { defaults.set(newValue, forKey: Key.defaultRate) }
+    }
+
+    /// Último item aberto no player, para reabrir o mini player na posição
+    /// salva (critério 8.8).
+    var lastPlayedItemID: UUID? {
+        get { defaults.string(forKey: Key.lastPlayedItem).flatMap(UUID.init(uuidString:)) }
+        nonmutating set { defaults.set(newValue?.uuidString, forKey: Key.lastPlayedItem) }
+    }
+
+    /// Boas-vindas (T1) já vistas (critério 8.10).
+    var onboardingSeen: Bool {
+        get { defaults.bool(forKey: Key.onboardingSeen) }
+        nonmutating set { defaults.set(newValue, forKey: Key.onboardingSeen) }
     }
 
     /// Modelo, voz e ajustes avançados escolhidos para o provedor.
@@ -68,6 +100,24 @@ struct Preferences: @unchecked Sendable {
             defaults.set(data, forKey: key)
         } else {
             defaults.removeObject(forKey: key)
+        }
+    }
+}
+
+/// Aparência do app (T12).
+enum Appearance: String, CaseIterable, Identifiable, Sendable {
+    case sistema
+    case claro
+    case escuro
+
+    var id: String { rawValue }
+
+    /// Rótulo do menu (T12).
+    var title: String {
+        switch self {
+        case .sistema: "Sistema"
+        case .claro: "Claro"
+        case .escuro: "Escuro"
         }
     }
 }

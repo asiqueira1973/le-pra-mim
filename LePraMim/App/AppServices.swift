@@ -19,6 +19,10 @@ final class AppServices {
     private let notifier = GenerationNotifier()
     private var didLaunch = false
 
+    let preferences = Preferences()
+    /// Muda a cada alteração da biblioteca, para as listas recarregarem.
+    private(set) var libraryVersion = 0
+
     /// Último resultado da caixa de entrada, para a Biblioteca avisar falhas (8.9).
     private(set) var lastInboxResult = InboxResult()
     /// Geração em andamento (para o player e a Biblioteca, 8.8/8.9).
@@ -67,17 +71,105 @@ final class AppServices {
     /// da Share Extension (R4). No modo em memória (`-demoData`) não toca a
     /// caixa de entrada real.
     func appDidBecomeActive() async {
+        #if DEBUG
+        if Self.isDemoMode, !didLaunch {
+            didLaunch = true
+            await DemoSeeder.seed(self)
+            return
+        }
+        #endif
         guard !isDemo else { return }
         if !didLaunch {
             didLaunch = true
             _ = try? await generations.removeOrphanGenerations()
             _ = try? AudioJanitor(context: ModelContext(container), audio: AudioStorage()).sweep()
             try? await queue.resumeOnLaunch()
+            await restoreLastPlayed()
         } else {
             try? await queue.resumeIfIdle()
         }
         let result = await inbox.process()
-        if result != InboxResult() { lastInboxResult = result }
+        if result != InboxResult() {
+            lastInboxResult = result
+            libraryChanged()
+        }
+    }
+
+    /// Aparência escolhida (T12), aplicada na raiz.
+    private(set) var appearance = Preferences().appearance
+
+    /// A aparência mudou nos Ajustes.
+    func appearanceChanged() {
+        appearance = preferences.appearance
+    }
+
+    /// Avisa as listas que a biblioteca mudou.
+    func libraryChanged() {
+        libraryVersion += 1
+    }
+
+    /// Leituras da Biblioteca.
+    var queries: LibraryQueries {
+        LibraryQueries(container: container, badges: badges, clock: SystemClock())
+    }
+
+    /// Abre o item no player e lembra dele para a próxima abertura do app.
+    /// Tira o selo "Novo" (A11).
+    func openInPlayer(_ itemID: UUID, autoplay: Bool = true) async {
+        badges.clear(itemID)
+        preferences.lastPlayedItemID = itemID
+        await player.load(itemID: itemID, autoplay: autoplay)
+        player.setRate(player.isPlaying ? player.rate : preferences.defaultRate)
+        libraryChanged()
+    }
+
+    /// Reabre o último item no mini player, parado na posição salva (critério 8.8).
+    func restoreLastPlayed() async {
+        guard player.snapshot == nil, let itemID = preferences.lastPlayedItemID,
+              (try? library.item(id: itemID)) != nil else { return }
+        await player.load(itemID: itemID, autoplay: false)
+        player.setRate(preferences.defaultRate)
+    }
+
+    /// Para a geração do item na fila, se houver (antes de apagar ou remover áudio).
+    private func cancelGeneration(of itemID: UUID) async {
+        if let generationID = try? await generations.playerSnapshot(itemID: itemID)?.generation?.id,
+           let info = try? await generations.info(generationID), info.status != .concluida {
+            try? await queue.cancel(generationID)
+        }
+        if player.itemID == itemID { player.stop() }
+    }
+
+    /// Apagar (C2): para a geração e o player do item e apaga texto e áudio.
+    func delete(_ itemID: UUID) async {
+        await cancelGeneration(of: itemID)
+        if let item = try? library.item(id: itemID) { try? library.delete(item) }
+        badges.clear(itemID)
+        if preferences.lastPlayedItemID == itemID { preferences.lastPlayedItemID = nil }
+        libraryChanged()
+    }
+
+    /// Remover áudio: para a geração e o player do item; o texto fica.
+    func removeAudio(_ itemID: UUID) async {
+        await cancelGeneration(of: itemID)
+        try? await generations.removeAudio(itemID: itemID)
+        libraryChanged()
+    }
+
+    /// Arquivar / desarquivar (T2, T19).
+    func setArchived(_ itemID: UUID, _ archived: Bool) {
+        guard let item = try? library.item(id: itemID) else { return }
+        if archived { try? library.archive(item) } else { try? library.unarchive(item) }
+        if archived, player.itemID == itemID { player.stop() }
+        libraryChanged()
+    }
+
+    /// "Remover todos os áudios" (C4): para a fila e o player e apaga as gerações.
+    func removeAllAudio() async {
+        if let active = await queue.activeID { try? await queue.cancel(active) }
+        player.stop()
+        _ = try? await generations.removeAllAudio()
+        libraryChanged()
     }
 
     /// Enfileira uma geração recém-criada ("Criar áudio") e, se for longa,
@@ -93,6 +185,7 @@ final class AppServices {
     /// do item (que continua sozinho quando o próximo trecho fica pronto).
     fileprivate func handleProgress(_ info: GenerationInfo) async {
         activeGeneration = info
+        libraryChanged()
         background.begin(info)
         if player.itemID == info.itemID { await player.refresh() }
     }
@@ -100,6 +193,7 @@ final class AppServices {
     /// A geração parou: encerra o segundo plano e, se pausou por erro, avisa (N1).
     fileprivate func handleStopped(_ info: GenerationInfo?, byError: Bool) async {
         activeGeneration = nil
+        libraryChanged()
         background.end(success: info?.status == .concluida)
         if player.itemID != nil { await player.refresh() }
         // N1 é "Geração pausada": só para pausa por erro, não para falha (E7).

@@ -56,4 +56,12 @@ struct AudioStorage: Sendable {
         }
         return paths
     }
+
+    /// Espaço ocupado pela pasta `Audio/`, em bytes (T18).
+    func totalBytes() -> Int64 {
+        allRelativePaths().reduce(Int64(0)) { total, path in
+            let size = (try? url(for: path).resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0
+            return total + Int64(size)
+        }
+    }
 }

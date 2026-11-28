@@ -269,3 +269,36 @@ extension GenerationStore {
         )
     }
 }
+
+extension GenerationStore {
+    /// "Remover todos os áudios" (T18, C4): apaga a geração de todos os itens e
+    /// os arquivos; os textos continuam na biblioteca. Quem chama cancela antes
+    /// a geração em andamento na fila.
+    /// - Returns: quantos itens perderam o áudio.
+    @discardableResult
+    func removeAllAudio() throws -> Int {
+        let generations = try modelContext.fetch(FetchDescriptor<GeracaoAudio>())
+        for generation in generations {
+            audio.deleteFiles(generation.trechos.compactMap(\.arquivoAudio))
+            generation.item?.geracao = nil
+            registry.remove(generationID: generation.id)
+            modelContext.delete(generation)
+        }
+        try modelContext.save()
+        return generations.count
+    }
+
+    /// Dados da tela Uso (T17): sessões e registros de gasto.
+    func usageData() throws -> (sessions: [(day: Date, seconds: Double)],
+                                spends: [(provedor: Provedor, usd: Double?, credits: Int?, date: Date)]) {
+        let sessions = try modelContext.fetch(FetchDescriptor<SessaoEscuta>()).map { ($0.dia, $0.segundosOuvidos) }
+        let spends = try modelContext.fetch(FetchDescriptor<RegistroGasto>())
+            .map { ($0.provedor, $0.custoEstimadoUsd, $0.creditosEstimados, $0.criadoEm) }
+        return (sessions, spends)
+    }
+
+    /// Quantos itens têm áudio (T18).
+    func itemsWithAudioCount() throws -> Int {
+        try modelContext.fetch(FetchDescriptor<ItemBiblioteca>()).filter { $0.geracao != nil }.count
+    }
+}

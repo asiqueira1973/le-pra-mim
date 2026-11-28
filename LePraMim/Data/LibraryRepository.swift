@@ -81,6 +81,40 @@ final class LibraryRepository {
         try context.fetch(FetchDescriptor<ItemBiblioteca>(predicate: #Predicate { $0.id == id })).first
     }
 
+    /// Itens não arquivados com o filtro e a busca da T2, juntos (critério
+    /// 8.9), do mais novo para o mais antigo. A busca olha título, domínio e
+    /// nome do arquivo, sem diferenciar maiúsculas nem acentos.
+    func items(filter: LibraryFilter, search: String) throws -> [ItemBiblioteca] {
+        let query = search.trimmingCharacters(in: .whitespacesAndNewlines)
+        return try activeItems().filter { item in
+            guard filter.matches(item.estadoLeitura) else { return false }
+            guard !query.isEmpty else { return true }
+            return [item.titulo, item.dominio, item.nomeArquivo].compactMap { $0 }.contains {
+                $0.range(of: query, options: [.caseInsensitive, .diacriticInsensitive]) != nil
+            }
+        }
+    }
+
+    /// Arquiva (some da Biblioteca, nada é apagado — seção 7.4).
+    func archive(_ item: ItemBiblioteca) throws {
+        item.arquivado = true
+        item.arquivadoEm = clock.now
+        try context.save()
+    }
+
+    /// Desarquiva (T19).
+    func unarchive(_ item: ItemBiblioteca) throws {
+        item.arquivado = false
+        item.arquivadoEm = nil
+        try context.save()
+    }
+
+    /// Itens arquivados, do arquivado mais recente para o mais antigo (T19).
+    func archivedItems() throws -> [ItemBiblioteca] {
+        let descriptor = FetchDescriptor<ItemBiblioteca>(predicate: #Predicate { $0.arquivado })
+        return try context.fetch(descriptor).sorted { ($0.arquivadoEm ?? .distantPast) > ($1.arquivadoEm ?? .distantPast) }
+    }
+
     /// Itens não arquivados, do mais novo para o mais antigo (critério 8.9).
     func activeItems() throws -> [ItemBiblioteca] {
         let descriptor = FetchDescriptor<ItemBiblioteca>(
