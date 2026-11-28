@@ -29,6 +29,10 @@ final class PlayerController {
     private let player = AVQueuePlayer()
     private let nowPlaying = NowPlayingBridge()
     private var tracker = PlaybackTracker(state: .naoOuvido)
+    private var listeningClock = ListeningClock()
+    /// Deslocamento pedido num trecho que ainda não estava pronto: aplicado
+    /// quando ele entrar na fila.
+    private var pendingOffset: (index: Int, offset: Double)?
     /// Índice do trecho que está tocando e índices já colocados na fila do AVQueuePlayer.
     private var currentIndex = 0
     private var queuedIndices: [Int] = []
@@ -52,6 +56,9 @@ final class PlayerController {
 
     /// Item carregado.
     var itemID: UUID? { snapshot?.itemID }
+
+    /// Há áudio na fila do `AVQueuePlayer`.
+    var hasQueuedAudio: Bool { !player.items().isEmpty }
 
     /// Nenhum trecho pronto ainda: "Preparando o áudio…".
     var isPreparing: Bool { snapshot?.generation != nil && !(timeline.chunks.first?.isReady ?? false) }
@@ -81,7 +88,17 @@ final class PlayerController {
     func refresh() async {
         guard let itemID, let fresh = try? await store.playerSnapshot(itemID: itemID) else { return }
         let wasWaiting = isWaitingForChunk || (isPreparing && player.items().isEmpty)
+        let queuedIDs = queuedIndices.compactMap { timeline.chunks.indices.contains($0) ? timeline.chunks[$0].id : nil }
         apply(fresh)
+        // Trechos da fila sumiram (geração cancelada, C3, ou trocada, R14):
+        // o áudio foi apagado — para e recomeça do que existe agora.
+        let freshIDs = Set(fresh.chunks.map(\.id))
+        if !queuedIDs.allSatisfy(freshIDs.contains) {
+            pause()
+            currentTime = min(currentTime, timeline.endTime)
+            rebuildQueue(at: currentTime)
+            return
+        }
         appendReadyChunks()
         if wasWaiting, !player.items().isEmpty {
             isWaitingForChunk = false
@@ -101,12 +118,14 @@ final class PlayerController {
         }
         player.playImmediately(atRate: Float(rate))
         isPlaying = true
+        listeningClock.reset()
         updateNowPlaying()
     }
 
     /// Pausa e salva a posição (critério 8.8).
     func pause() {
         player.pause()
+        listeningClock.reset()
         let wasPlaying = isPlaying
         isPlaying = false
         isWaitingForChunk = false
@@ -179,7 +198,11 @@ final class PlayerController {
         guard !timeline.chunks.isEmpty else { return }
         let (index, offset) = timeline.locate(time)
         currentIndex = index
-        guard timeline.chunks[index].isReady else { return }
+        guard timeline.chunks[index].isReady else {
+            pendingOffset = (index, offset)
+            return
+        }
+        pendingOffset = nil
         enqueueChunks(from: index)
         player.items().first?.seek(to: CMTime(seconds: offset, preferredTimescale: 600), completionHandler: nil)
     }
@@ -196,10 +219,16 @@ final class PlayerController {
         }
     }
 
-    /// Depois de um trecho novo ficar pronto, acrescenta os que continuam a fila.
+    /// Depois de um trecho novo ficar pronto, acrescenta os que continuam a
+    /// fila; se havia um deslocamento pedido nesse trecho, aplica.
     private func appendReadyChunks() {
+        let wasEmpty = queuedIndices.isEmpty
         let next = (queuedIndices.last.map { $0 + 1 }) ?? currentIndex
         enqueueChunks(from: next)
+        if wasEmpty, let pending = pendingOffset, queuedIndices.first == pending.index {
+            player.items().first?.seek(to: CMTime(seconds: pending.offset, preferredTimescale: 600), completionHandler: nil)
+            pendingOffset = nil
+        }
     }
 
     /// Relógio: atualiza o instante global, aplica a R13 e salva a cada 5 s.
@@ -207,15 +236,19 @@ final class PlayerController {
         guard isPlaying, let current = player.currentItem, let position = queuedIndices.first else { return }
         currentIndex = position
         currentTime = timeline.start(ofChunkAt: position) + current.currentTime().seconds
-        let update = tracker.advance(by: Self.tick, position: currentTime, duration: timeline.displayDuration)
+        // Tempo de relógio tocando (não de mídia: a 2× conta o real).
+        let played = listeningClock.delta(at: Date())
+        let update = tracker.advance(by: played, position: currentTime, duration: timeline.displayDuration,
+                                     isComplete: timeline.isComplete)
         record(update)
         updateNowPlaying()
     }
 
-    /// Um trecho terminou: avança; sem o próximo pronto, espera (G2) ou, se
-    /// a geração acabou, conclui (R13).
-    private func handleItemEnd() {
-        guard !queuedIndices.isEmpty else { return }
+    /// Um trecho terminou (ou falhou ao tocar): avança; sem o próximo pronto,
+    /// espera (G2) ou, se a geração acabou, conclui (R13). Ignora avisos de
+    /// itens que não são o atual deste player.
+    private func handleItemEnd(_ item: AVPlayerItem?) {
+        guard !queuedIndices.isEmpty, let item, item === player.currentItem || player.items().first == nil else { return }
         let finished = queuedIndices.removeFirst()
         currentIndex = finished + 1
         currentTime = timeline.start(ofChunkAt: min(currentIndex, timeline.chunks.count))
@@ -257,10 +290,12 @@ final class PlayerController {
             MainActor.assumeIsolated { self?.handleTick() }
         }
         let center = NotificationCenter.default
-        observers.append(center.addObserver(forName: AVPlayerItem.didPlayToEndTimeNotification, object: nil,
-                                            queue: .main) { [weak self] _ in
-            MainActor.assumeIsolated { self?.handleItemEnd() }
-        })
+        for name in [AVPlayerItem.didPlayToEndTimeNotification, AVPlayerItem.failedToPlayToEndTimeNotification] {
+            observers.append(center.addObserver(forName: name, object: nil, queue: .main) { [weak self] note in
+                let item = note.object as? AVPlayerItem
+                MainActor.assumeIsolated { self?.handleItemEnd(item) }
+            })
+        }
         observers.append(center.addObserver(forName: AVAudioSession.interruptionNotification, object: nil,
                                             queue: .main) { [weak self] note in
             let began = (note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt) == AVAudioSession.InterruptionType.began.rawValue

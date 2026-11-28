@@ -24,3 +24,10 @@ Aprovado em 28/11/2026 ("pode seguir no 8.8").
 - Tempo ouvido conta o tempo de relógio tocando (0,5 s por tique), independente da velocidade — é "tempo realmente tocado" (seção 7.2).
 - Mini player usa `glassEffect` (Liquid Glass) no iOS 26 e material translúcido no iOS 18–25.
 - Atalho de desenvolvimento `-demoScreen player` (só DEBUG): cria o item de demonstração, gera com a voz do iPhone e abre o player. Conferido no simulador: toca, a barra avança e a transcrição acompanha e rola.
+- Após o verificador (testes que reproduzem no commit `188e1c2`, correção em modo de correção):
+  - T10 ganhou botão "Fechar" (chevron) e arrastar para baixo fecha; antes não havia como sair da tela cheia.
+  - Cancelar a geração tocando (C3): o player para e esvazia a fila (o áudio foi apagado); trechos sumidos também param o player numa troca de voz (R14).
+  - Tempo ouvido (`SessaoEscuta`) passou a ser tempo de relógio entre tiques (`ListeningClock`, teto de 1 s), não de mídia: a 2× conta o real, e seek/pausa não inflam. Isso também corrige os 10 s da R13 e a cadência de 5 s.
+  - R13: os 95% só concluem com a geração terminada (antes a estimativa R6 podia concluir cedo); a barra acompanha o áudio se ele passar da estimativa.
+  - Fila do `AVQueuePlayer`: ignora fim de item que não é o atual, trata `failedToPlayToEndTime` como fim, e um seek para trecho ainda não pronto guarda o deslocamento até ele entrar na fila.
+- Rótulos de VoiceOver acrescentados: "Fechar", "Posição", "Voltar 15 segundos", "Avançar 15 segundos", "Tocar"/"Pausar", "Mais opções", "Velocidade …", "AirPlay", "Volume", "Abrir player", "Toque para ouvir a partir desta frase".

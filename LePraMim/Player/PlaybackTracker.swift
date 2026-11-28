@@ -33,8 +33,9 @@ struct PlaybackTracker {
     }
 
     /// Registra `delta` segundos tocados que levaram a `position`, numa
-    /// duração total `duration` (a da barra de progresso).
-    mutating func advance(by delta: Double, position: Double, duration: Double) -> TrackerUpdate {
+    /// duração total `duration`. Enquanto a geração não terminou
+    /// (`isComplete` falso), a duração é só estimada e os 95% não concluem.
+    mutating func advance(by delta: Double, position: Double, duration: Double, isComplete: Bool = true) -> TrackerUpdate {
         var update = TrackerUpdate()
         guard delta > 0 else { return update }
         playedSeconds += delta
@@ -44,7 +45,7 @@ struct PlaybackTracker {
             state = .emAndamento
             update.state = .emAndamento
         }
-        if state != .concluido, duration > 0, position >= duration * Self.completedFraction {
+        if state != .concluido, isComplete, duration > 0, position >= duration * Self.completedFraction {
             state = .concluido
             update.state = .concluido
         }
@@ -65,5 +66,26 @@ struct PlaybackTracker {
     /// Meia-noite local do dia, chave da `SessaoEscuta`.
     static func day(of date: Date, calendar: Calendar = .current) -> Date {
         calendar.startOfDay(for: date)
+    }
+}
+
+/// Relógio do tempo ouvido: mede o tempo de relógio entre tiques enquanto o
+/// player toca (seção 7.2: "tempo real tocado", não a posição), sem contar
+/// pausas longas (teto por tique).
+struct ListeningClock {
+    /// Maior intervalo contado entre dois tiques.
+    static let maxDelta = 1.0
+    private var last: Date?
+
+    /// Segundos de relógio desde o último tique (0 no primeiro).
+    mutating func delta(at now: Date) -> Double {
+        defer { last = now }
+        guard let last else { return 0 }
+        return min(max(0, now.timeIntervalSince(last)), Self.maxDelta)
+    }
+
+    /// Recomeça (ao pausar ou trocar de item).
+    mutating func reset() {
+        last = nil
     }
 }
