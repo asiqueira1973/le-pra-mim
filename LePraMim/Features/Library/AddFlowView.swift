@@ -59,24 +59,34 @@ struct AddFlowView: View {
                 }
                 HStack {
                     Button { pickingFile = true } label: {
-                        Image(systemName: "doc")
-                            .font(.title3)
-                            .frame(width: 52, height: 52)
-                            .background(Color(uiColor: .secondarySystemFill), in: Circle())
+                        VStack(spacing: 6) {
+                            Image(systemName: "doc")
+                                .font(.title3)
+                                .frame(width: 52, height: 52)
+                                .background(Color(uiColor: .secondarySystemFill), in: Circle())
+                            Text("Documento").font(.footnote)
+                        }
                     }
                     .foregroundStyle(Color.primary)
+                    .accessibilityElement(children: .ignore)
                     .accessibilityLabel("Escolher documento")
+                    .accessibilityAddTraits(.isButton)
                     Spacer()
                     Button {
                         link = UIPasteboard.general.string ?? link
                     } label: {
-                        Image(systemName: "doc.on.clipboard")
-                            .font(.title3)
-                            .frame(width: 52, height: 52)
-                            .background(Color(uiColor: .label), in: Circle())
-                            .foregroundStyle(Color(uiColor: .systemBackground))
+                        VStack(spacing: 6) {
+                            Image(systemName: "doc.on.clipboard")
+                                .font(.title3)
+                                .frame(width: 52, height: 52)
+                                .background(Color(uiColor: .label), in: Circle())
+                                .foregroundStyle(Color(uiColor: .systemBackground))
+                            Text("Colar").font(.footnote).foregroundStyle(Color.primary)
+                        }
                     }
+                    .accessibilityElement(children: .ignore)
                     .accessibilityLabel("Colar")
+                    .accessibilityAddTraits(.isButton)
                 }
                 Spacer()
             }

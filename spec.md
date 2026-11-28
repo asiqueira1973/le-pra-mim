@@ -480,7 +480,7 @@ Menu de contexto → Gerar de novo com outra voz → escolhe voz → vê custo �
 |---|---|---|---|---|---|
 | T1 | Boas-vindas | Nome, 3 frases do valor (O1) | Começar | — | UserDefaults |
 | T2 | Biblioteca | Lista de itens (capa, título, domínio, duração, progresso, status de geração), filtros, busca, mini player | Abrir item, adicionar (+), arquivar, menu de contexto, Ajustes | ItemBiblioteca, GeracaoAudio | ItemBiblioteca |
-| T3 | Adicionar | Campo "Cole um link"; botões: colar, documento | Continuar, Cancelar | — | — |
+| T3 | Adicionar | Campo "Cole um link"; botões: colar, documento, com legenda embaixo (A1b) | Continuar, Cancelar | — | — |
 | T4 | Lendo a página | Indicador e domínio | Cancelar | — | — |
 | T5 | Revisar e salvar | Título, duração, fonte, Voz, Custo estimado, Editar texto, Detalhes da importação | Salvar, Criar áudio, Cancelar | Preferências, Keychain (existência) | ItemBiblioteca, GeracaoAudio, Trecho |
 | T6 | Escolher voz (folha) | Provedores utilizáveis e vozes | Selecionar, ouvir amostra | cache de vozes | — |
@@ -615,6 +615,7 @@ Tom: direto, frases curtas, sem exclamações de marketing. Conteúdo final, nã
 | V1 | Biblioteca vazia | **Nada para ouvir ainda** / Toque em + para colar um link ou escolher um documento. Você também pode compartilhar uma página do Safari com o Lê pra Mim. |
 | V2 | Arquivados vazio | Nenhum item arquivado. |
 | A1 | Adicionar — campo | Cole um link |
+| A1b | Adicionar — legendas dos botões (pedido de 28/11/2026, após teste no aparelho) | Documento · Colar |
 | A2 | Lendo a página | Lendo a página… |
 | S1 | Amostra de voz | Olá. Esta é a voz que vai ler seus artigos e documentos. |
 | D1 | Dica vozes iPhone | Para vozes mais naturais, baixe uma voz aprimorada em Ajustes > Acessibilidade > Conteúdo Falado > Vozes > Português (Brasil). |
