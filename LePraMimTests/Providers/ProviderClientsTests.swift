@@ -188,7 +188,8 @@ final class ProviderClientsTests: XCTestCase {
     /// chave é válida; o app aceita e só não mostra o saldo.
     func testElevenLabsKeyWithoutUserReadIsAccepted() async throws {
         let config = FakeURLProtocol.configuration { _ in
-            .init(status: 401, body: json(#"{"detail":{"status":"missing_permissions","message":"The API key you used is missing the permission user_read to execute this operation."}}"#))
+            .init(status: 401, body: json(#"{"detail":{"status":"missing_permissions","#
+                + #""message":"The API key you used is missing the permission user_read."}}"#))
         }
         let credits = try await ElevenLabsClient(configuration: config).checkKey(secret: testSecret)
         XCTAssertNil(credits)
