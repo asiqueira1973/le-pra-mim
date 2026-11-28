@@ -318,7 +318,7 @@ Nenhum dado de seed. Primeiro uso começa com a Biblioteca vazia (estado vazio d
 
 ## 8. Épicos e critérios de aceite
 
-Ordem de implementação: 8.0 → 8.11.
+Ordem de implementação: 8.0 → 8.11, depois 8.12 e 8.13 (acrescentados em 28/11/2026).
 
 ### 8.0 Guardrails e esqueleto do projeto
 **Objetivo:** projeto compilando, com guardrails ativos antes de qualquer feature.

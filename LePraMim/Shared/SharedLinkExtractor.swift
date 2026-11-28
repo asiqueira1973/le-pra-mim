@@ -20,19 +20,27 @@ enum SharedLinkExtractor {
     /// jeito: `URL`, texto (`String`/`NSString`) ou bytes de texto (`Data`).
     /// Arquivo local (`file://`) não conta.
     static func webURL(fromSharedItem item: Any) -> URL? {
-        if let url = item as? URL {
-            return url.scheme?.lowercased().hasPrefix("http") == true ? url : nil
-        }
+        // `URL` passa pela mesma regra do texto (host obrigatório, sem pontuação final).
+        if let url = item as? URL { return firstWebURL(in: url.absoluteString) }
         if let text = item as? String { return firstWebURL(in: text) }
         if let text = item as? NSString { return firstWebURL(in: text as String) }
         if let data = item as? Data, let text = String(data: data, encoding: .utf8) { return firstWebURL(in: text) }
         return nil
     }
 
-    /// Remove `.`, `,`, `;`, `:`, `!`, `?`, `)` e aspas do fim do endereço.
+    /// Remove `.`, `,`, `;`, `:`, `!`, `?` e aspas do fim do endereço, e `)`
+    /// só quando não fecha um `(` do próprio endereço (`…/Foo_(bar)` fica).
     private static func trimmed(_ url: URL) -> URL {
         var address = url.absoluteString
-        while let last = address.last, ".,;:!?)\"'”»".contains(last) { address.removeLast() }
+        while let last = address.last {
+            if ".,;:!?\"'”»".contains(last) {
+                address.removeLast()
+            } else if last == ")", address.filter({ $0 == ")" }).count > address.filter({ $0 == "(" }).count {
+                address.removeLast()
+            } else {
+                break
+            }
+        }
         return URL(string: address) ?? url
     }
 }

@@ -69,7 +69,9 @@ struct SharedPage {
             }
         }
         // Link (Substack, Medium e outros) e texto com link (X, LinkedIn), R23.
-        for type in [UTType.url.identifier, UTType.plainText.identifier, UTType.text.identifier] {
+        // Só texto puro: `public.text` incluiria HTML/RTF, onde o primeiro link
+        // pode ser de um script ou estilo e não do artigo.
+        for type in [UTType.url.identifier, UTType.plainText.identifier] {
             for provider in providers where provider.hasItemConformingToTypeIdentifier(type) {
                 if let item = try? await provider.loadItem(forTypeIdentifier: type),
                    let url = SharedLinkExtractor.webURL(fromSharedItem: item) {
