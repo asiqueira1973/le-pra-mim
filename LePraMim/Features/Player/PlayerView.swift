@@ -93,18 +93,7 @@ struct PlayerView: View {
 
     /// Fundo escuro com a capa desfocada.
     private var background: some View {
-        ZStack {
-            Color.black
-            if let data = player.snapshot?.cover, let image = UIImage(data: data) {
-                Image(uiImage: image)
-                    .resizable()
-                    .scaledToFill()
-                    .blur(radius: 60)
-                    .opacity(0.45)
-            }
-        }
-        .ignoresSafeArea()
-        .accessibilityHidden(true)
+        PlayerBackground(cover: player.snapshot?.cover)
     }
 
     /// Título e fonte.
@@ -412,4 +401,25 @@ private struct AirPlayButton: UIViewRepresentable {
 
     /// Nada a atualizar.
     func updateUIView(_ uiView: AVRoutePickerView, context: Context) {}
+}
+
+/// Fundo do player (T10): preto com a capa desfocada por cima.
+struct PlayerBackground: View {
+    let cover: Data?
+
+    /// Monta o fundo.
+    var body: some View {
+        ZStack {
+            Color.black
+            if let cover, let image = UIImage(data: cover) {
+                Image(uiImage: image)
+                    .resizable()
+                    .scaledToFill()
+                    .blur(radius: 60)
+                    .opacity(0.45)
+            }
+        }
+        .ignoresSafeArea()
+        .accessibilityHidden(true)
+    }
 }
