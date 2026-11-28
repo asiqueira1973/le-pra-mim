@@ -38,15 +38,36 @@ struct ElevenLabsClient: Sendable {
     /// - Throws: `ProviderError.chaveRecusada` (E7) em 401/403.
     func credits(secret: String) async throws -> ElevenLabsCredits {
         let (data, _) = try await http.send(path: "/v1/user/subscription", authHeader: Self.authHeader, secret: secret)
+        return try Self.decodeCredits(data)
+    }
+
+    /// Lê o saldo da resposta de `/v1/user/subscription`.
+    private static func decodeCredits(_ data: Data) throws -> ElevenLabsCredits {
         guard let subscription = try? JSONDecoder().decode(Subscription.self, from: data) else {
             throw ProviderError.respostaInvalida
         }
         return ElevenLabsCredits(used: subscription.characterCount, limit: subscription.characterLimit)
     }
 
-    /// Valida a chave e devolve o saldo, se a chave puder lê-lo.
+    /// Valida a chave e devolve o saldo, se a chave puder lê-lo. Chaves da
+    /// ElevenLabs têm permissões por área; sem "User → Read" o saldo responde
+    /// 401 `missing_permissions`, mas a chave é válida: aceita sem saldo.
+    /// - Throws: `ProviderError.chaveRecusada` (E7) se a chave for inválida.
     func checkKey(secret: String) async throws -> ElevenLabsCredits? {
-        try await credits(secret: secret)
+        let (data, response) = try await http.sendUnchecked(path: "/v1/user/subscription",
+                                                            authHeader: Self.authHeader, secret: secret)
+        if response.statusCode == 401, Self.isMissingPermission(data) { return nil }
+        if let error = ProviderHTTP.error(for: response, provedor: .elevenlabs) { throw error }
+        return try Self.decodeCredits(data)
+    }
+
+    /// O 401 veio por falta de permissão da chave, não por chave inválida.
+    static func isMissingPermission(_ data: Data) -> Bool {
+        struct Body: Decodable {
+            struct Detail: Decodable { let status: String? }
+            let detail: Detail?
+        }
+        return (try? JSONDecoder().decode(Body.self, from: data))?.detail?.status == "missing_permissions"
     }
 
     /// Modelos que fazem texto para fala (`can_do_text_to_speech = true`, R16).

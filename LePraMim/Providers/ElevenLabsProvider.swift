@@ -16,7 +16,7 @@ struct ElevenLabsProvider: SpeechProvider {
     var chunkLimit: Int { Provedor.elevenlabs.chunkLimit }
 
     /// Valida a chave (tabela 13.4).
-    func validateKey(_ key: String) async throws { _ = try await client.credits(secret: key) }
+    func validateKey(_ key: String) async throws { _ = try await client.checkKey(secret: key) }
 
     /// Modelos que fazem texto para fala (R16).
     func listModels() async throws -> [VoiceModel] { try await client.listModels(secret: secret) }

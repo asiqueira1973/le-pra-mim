@@ -64,6 +64,17 @@ struct ProviderHTTP: Sendable {
     /// - Throws: `ProviderError` conforme o status (R8, E7, E9, E1).
     func send(_ method: String = "GET", path: String, authHeader: String, secret: String,
               authPrefix: String = "", body: Data? = nil) async throws -> (Data, HTTPURLResponse) {
+        let (data, http) = try await sendUnchecked(method, path: path, authHeader: authHeader, secret: secret,
+                                                   authPrefix: authPrefix, body: body)
+        if let error = Self.error(for: http, provedor: provedor) { throw error }
+        return (data, http)
+    }
+
+    /// Igual a `send`, mas devolve qualquer status HTTP sem convertê-lo em
+    /// erro, para quem precisa ler o corpo de um 401 (ElevenLabs).
+    /// - Throws: só erros de transporte (E1, instável) e cancelamento.
+    func sendUnchecked(_ method: String = "GET", path: String, authHeader: String, secret: String,
+                       authPrefix: String = "", body: Data? = nil) async throws -> (Data, HTTPURLResponse) {
         guard let url = URL(string: "https://\(host)\(path)"), url.host() == host else {
             throw ProviderError.respostaInvalida
         }
@@ -86,7 +97,6 @@ struct ProviderHTTP: Sendable {
             throw Self.mapTransport(error)
         }
         guard let http = response as? HTTPURLResponse else { throw ProviderError.respostaInvalida }
-        if let error = Self.error(for: http, provedor: provedor) { throw error }
         return (data, http)
     }
 

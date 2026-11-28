@@ -100,7 +100,7 @@ struct ProviderDirectory: Sendable {
     func validate(_ provedor: Provedor, secret: String) async throws {
         switch provedor {
         case .gemini: try await gemini.validateKey(secret)
-        case .elevenlabs: _ = try await elevenLabs.credits(secret: secret)
+        case .elevenlabs: _ = try await elevenLabs.checkKey(secret: secret)
         case .openai: try await openAI.validateKey(secret)
         case .vozIphone: break
         }
@@ -115,7 +115,7 @@ struct ProviderDirectory: Sendable {
         case .elevenlabs:
             async let models = elevenLabs.listModels(secret: secret)
             async let voices = elevenLabs.listVoices(secret: secret)
-            async let credits = elevenLabs.credits(secret: secret)
+            async let credits = elevenLabs.checkKey(secret: secret)
             return try await CatalogSnapshot(models: models, voices: voices, credits: credits, savedAt: date)
         case .openai:
             let models = try await openAI.listModels(secret: secret)
