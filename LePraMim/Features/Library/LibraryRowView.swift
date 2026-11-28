@@ -4,16 +4,22 @@ import SwiftUI
 /// fonte e duração, barra fina de escuta, indicador de geração e selo "Novo".
 struct LibraryRowView: View {
     let row: LibraryRow
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     /// Linha.
     var body: some View {
+        // Nos tamanhos de acessibilidade (até AX3, 17.6) o texto não é cortado:
+        // título e fonte sem limite de linhas e o selo abaixo do título.
+        let large = typeSize.isAccessibilitySize
         HStack(alignment: .top, spacing: 12) {
-            cover
+            if !large { cover }
             VStack(alignment: .leading, spacing: 4) {
-                HStack(alignment: .firstTextBaseline) {
+                let titleStack = large ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
+                    : AnyLayout(HStackLayout(alignment: .firstTextBaseline))
+                titleStack {
                     Text(row.title)
                         .font(.headline)
-                        .lineLimit(2)
+                        .lineLimit(large ? nil : 2)
                     if row.isNew {
                         Text("Novo")
                             .font(.caption2.weight(.semibold))
@@ -27,7 +33,7 @@ struct LibraryRowView: View {
                 Text([row.source, row.durationText].compactMap { $0 }.joined(separator: " · "))
                     .font(.footnote)
                     .foregroundStyle(.secondary)
-                    .lineLimit(1)
+                    .lineLimit(large ? nil : 1)
                 status
                 if row.listenProgress > 0 {
                     ProgressView(value: row.listenProgress)

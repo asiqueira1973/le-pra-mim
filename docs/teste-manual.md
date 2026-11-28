@@ -57,5 +57,12 @@ Itens que dependem de aparelho, rede ou outro app (spec, seção 22). Marque com
 - [ ] Ajustes > Aparência > Escuro muda o app inteiro na hora.
 - [ ] Dynamic Type no maior tamanho de acessibilidade (AX3): Biblioteca e Player sem texto cortado.
 
+## Épico 8.10 — Boas-vindas e exportação
+- [ ] Primeira abertura depois de instalar: boas-vindas com a animação suave; "Começar" leva à Biblioteca; reabrir o app não mostra de novo.
+- [ ] Com Ajustes > Acessibilidade > Movimento > Reduzir movimento: boas-vindas aparecem paradas.
+- [ ] Item gerado com provedor pago: "Exportar áudio" abre a folha de compartilhamento com "<título>.m4a"; salvar no Arquivos e tocar o arquivo inteiro.
+- [ ] Item gerado com a voz do iPhone: "Exportar áudio" não aparece (R15).
+- [ ] VoiceOver: Biblioteca, Adicionar, Revisar e Player inteiros navegáveis com rótulos em português.
+
 ## Épicos seguintes
 (adicionados a cada épico: geração com tela bloqueada em iOS 18 e 26, ligação no meio da reprodução, AirPlay, VoiceOver, chave revogada no meio da geração, 3 artigos por provedor para o preâmbulo do Gemini.)

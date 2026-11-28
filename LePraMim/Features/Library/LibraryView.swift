@@ -13,6 +13,7 @@ struct LibraryView: View {
     @State private var showPlayer = false
     @State private var review: ReviewModel?
     @State private var pendingDelete: LibraryRow?
+    @State private var exported: ExportedFile?
 
     /// Lista com estados vazio, carregando e itens.
     var body: some View {
@@ -38,6 +39,7 @@ struct LibraryView: View {
                             }
                             .contextMenu { LibraryContextMenu(row: row, services: services,
                                                               onRegenerate: { regenerate(row) },
+                                                              onExport: { export(row) },
                                                               onDelete: { pendingDelete = row }) }
                     }
                 }
@@ -90,6 +92,9 @@ struct LibraryView: View {
         .fullScreenCover(isPresented: $showPlayer) {
             PlayerView(player: services.player, services: services)
         }
+        .sheet(item: $exported) { file in
+            ExportShareSheet(file: file) { exported = nil }
+        }
         .alert(pendingDelete.map { "Apagar \"\($0.title)\"? O texto e o áudio serão removidos deste iPhone." } ?? "",
                isPresented: Binding(get: { pendingDelete != nil }, set: { if !$0 { pendingDelete = nil } })) {
             Button("Apagar", role: .destructive) {
@@ -116,6 +121,11 @@ struct LibraryView: View {
         }
     }
 
+    /// "Exportar áudio" (R15).
+    private func export(_ row: LibraryRow) {
+        Task { exported = await ExportAction.run(itemID: row.id, store: services.generations) }
+    }
+
     /// "Gerar de novo com outra voz" (R14).
     private func regenerate(_ row: LibraryRow) {
         guard let item = try? services.library.item(id: row.id) else { return }
@@ -137,11 +147,12 @@ struct LibraryView: View {
 }
 
 /// Menu de contexto do item (T2): Arquivar, Apagar, Gerar de novo com outra
-/// voz, Remover áudio, Compartilhar link (e Exportar áudio, R15, no 8.10).
+/// voz, Remover áudio, Compartilhar link e Exportar áudio (só quando a R15 permite).
 struct LibraryContextMenu: View {
     let row: LibraryRow
     let services: AppServices
     let onRegenerate: () -> Void
+    let onExport: () -> Void
     let onDelete: () -> Void
 
     /// Itens do menu.
@@ -155,6 +166,9 @@ struct LibraryContextMenu: View {
         }
         if let address = row.urlOrigem, let url = URL(string: address) {
             ShareLink(item: url) { Label("Compartilhar link", systemImage: "square.and.arrow.up") }
+        }
+        if row.canExport {
+            Button(action: onExport) { Label("Exportar áudio", systemImage: "square.and.arrow.down") }
         }
         Button(role: .destructive, action: onDelete) { Label("Apagar", systemImage: "trash") }
     }

@@ -14,6 +14,8 @@ struct MiniPlayerView: View {
                 Text(player.snapshot?.title ?? "")
                     .font(.subheadline.weight(.semibold))
                     .lineLimit(1)
+                    // Barra compacta: o título rola na T10; aqui limita o crescimento.
+                    .dynamicTypeSize(...DynamicTypeSize.accessibility1)
                 ProgressView(value: player.timeline.progress(at: player.currentTime))
                     .tint(Color.primary)
                     .accessibilityHidden(true)

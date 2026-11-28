@@ -33,11 +33,19 @@ struct RootView: View {
     @State private var demoSettings = false
     @State private var demoProvider = false
     @State private var showPlayer = false
+    @State private var showWelcome = false
 
-    /// Biblioteca e folhas de demonstração.
+    /// Biblioteca e folhas de demonstração; boas-vindas no primeiro uso (T1).
     var body: some View {
         LibraryView(services: services)
             .preferredColorScheme(Self.scheme(services.appearance))
+            .fullScreenCover(isPresented: $showWelcome) {
+                WelcomeView {
+                    services.preferences.onboardingSeen = true
+                    showWelcome = false
+                }
+                .preferredColorScheme(Self.scheme(services.appearance))
+            }
             .sheet(item: $demoReview) { model in
                 ReviewView(model: model, library: services.library, generations: services.generations,
                            enqueue: { await services.enqueue($0) }, onFinish: { _ in demoReview = nil },
@@ -54,6 +62,7 @@ struct RootView: View {
                 PlayerView(player: services.player, services: services)
             }
             .task {
+                showWelcome = Self.shouldShowWelcome(services.preferences)
                 #if DEBUG
                 switch DemoScreen.requested {
                 case "review": demoReview = ReviewModel(document: DemoContent.domCasmurro)
@@ -65,6 +74,16 @@ struct RootView: View {
                 }
                 #endif
             }
+    }
+
+    /// Boas-vindas só no primeiro uso (critério 8.10). Nos modos de
+    /// demonstração, só com `-demoScreen welcome`.
+    static func shouldShowWelcome(_ preferences: Preferences) -> Bool {
+        #if DEBUG
+        if DemoScreen.requested == "welcome" { return true }
+        if AppServices.isDemoMode || AppServices.isDemoScreen { return false }
+        #endif
+        return !preferences.onboardingSeen
     }
 
     /// Aparência → esquema de cor (nulo = sistema).

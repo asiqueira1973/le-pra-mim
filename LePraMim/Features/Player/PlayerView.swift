@@ -13,6 +13,8 @@ struct PlayerView: View {
     @State private var confirmCancel = false
     @State private var showRejectedChunk = false
     @State private var showDetails = false
+    @State private var exported: ExportedFile?
+    @State private var review: ReviewModel?
 
     /// Monta a tela.
     var body: some View {
@@ -63,6 +65,15 @@ struct PlayerView: View {
                     .navigationBarTitleDisplayMode(.inline)
             }
             .presentationDetents([.medium, .large])
+        }
+        .sheet(item: $exported) { file in
+            ExportShareSheet(file: file) { exported = nil }
+        }
+        .sheet(item: $review) { model in
+            ReviewView(model: model, library: services.library, generations: services.generations,
+                       enqueue: { await services.enqueue($0) }, onFinish: { _ in review = nil },
+                       onAudioCreated: { _ in review = nil })
+                .preferredColorScheme(nil)
         }
         .sheet(isPresented: $showDetails) {
             if let snapshot = player.snapshot {
@@ -285,8 +296,9 @@ struct PlayerView: View {
         }
     }
 
-    /// Menu (…): velocidade, cancelar geração (em andamento), compartilhar link e detalhes.
-    /// "Gerar de novo com outra voz" e "Exportar áudio" entram com a Biblioteca (8.9/8.10).
+    /// Menu (…): Velocidade, Cancelar geração (em andamento), Gerar de novo com
+    /// outra voz (R14), Exportar áudio (oculto para a voz do iPhone, R15),
+    /// Compartilhar link e Detalhes.
     private var moreMenu: some View {
         Menu {
             Menu("Velocidade") {
@@ -296,6 +308,13 @@ struct PlayerView: View {
             }
             if let status = player.snapshot?.generation?.status, status != .concluida {
                 Button("Cancelar geração", role: .destructive) { confirmCancel = true }
+            }
+            if player.snapshot?.generation != nil {
+                Button("Gerar de novo com outra voz") { regenerate() }
+            }
+            if AudioExportPolicy.canExport(status: player.snapshot?.generation?.status,
+                                           provedor: player.snapshot?.generation?.provedor) {
+                Button("Exportar áudio") { export() }
             }
             if let address = player.snapshot?.urlOrigem, let url = URL(string: address) {
                 ShareLink("Compartilhar link", item: url)
@@ -310,6 +329,18 @@ struct PlayerView: View {
     }
 
     // MARK: - Ações e formatação
+
+    /// "Exportar áudio" (R15).
+    private func export() {
+        guard let itemID = player.itemID else { return }
+        Task { exported = await ExportAction.run(itemID: itemID, store: services.generations) }
+    }
+
+    /// "Gerar de novo com outra voz" (R14).
+    private func regenerate() {
+        guard let itemID = player.itemID, let item = try? services.library.item(id: itemID) else { return }
+        review = ReviewModel(item: item, regenerate: true)
+    }
 
     /// Cancela a geração (C3) e fecha o player se não sobrou áudio.
     private func cancelGeneration() async {
