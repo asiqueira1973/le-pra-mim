@@ -1,0 +1,216 @@
+import Foundation
+import SwiftData
+
+/// Retrato de uma geração para a fila (sem objetos do SwiftData, que não
+/// atravessam atores).
+struct GenerationInfo: Sendable, Equatable {
+    let id: UUID
+    /// Item dono, ou o que a geração vai substituir (R14).
+    let itemID: UUID?
+    let title: String
+    let language: String?
+    let provedor: Provedor
+    let modelo: String?
+    let vozId: String
+    let status: StatusGeracao
+    let total: Int
+    let ready: Int
+}
+
+/// Um trecho a gerar, com o texto dos vizinhos para a continuidade (R19).
+struct ChunkJob: Sendable, Equatable {
+    let id: UUID
+    let order: Int
+    let text: String
+    let previousText: String?
+    let nextText: String?
+}
+
+/// Transições de estado das seções 12.1 e 12.2, todas no `GenerationStore`
+/// (seção 7.5): a fila e as telas nunca mudam status diretamente.
+extension GenerationStore {
+    /// Retrato da geração, ou nulo se ela não existe mais.
+    func info(_ generationID: UUID) throws -> GenerationInfo? {
+        guard let generation = try fetchGeneration(generationID) else { return nil }
+        let item = try generation.item ?? registry.itemID(forGeneration: generationID).flatMap(fetchItem)
+        return GenerationInfo(
+            id: generation.id, itemID: item?.id, title: item?.titulo ?? "", language: item?.idioma,
+            provedor: generation.provedor, modelo: generation.modelo, vozId: generation.vozId,
+            status: generation.status, total: generation.totalTrechos, ready: generation.trechosProntos
+        )
+    }
+
+    /// Trechos `pendente` em ordem, com o texto dos vizinhos (R19).
+    func pendingJobs(_ generationID: UUID) throws -> [ChunkJob] {
+        guard let generation = try fetchGeneration(generationID) else { return [] }
+        let ordered = generation.trechos.sorted { $0.ordem < $1.ordem }
+        return ordered.enumerated().compactMap { index, chunk in
+            guard chunk.status == .pendente else { return nil }
+            return ChunkJob(
+                id: chunk.id, order: chunk.ordem, text: chunk.texto,
+                previousText: index > 0 ? ordered[index - 1].texto : nil,
+                nextText: index + 1 < ordered.count ? ordered[index + 1].texto : nil
+            )
+        }
+    }
+
+    /// pendente/pausada → gerando (12.1, a fila liberou). Limpa o erro anterior.
+    func setGenerating(_ generationID: UUID) throws {
+        guard let generation = try fetchGeneration(generationID), generation.status != .concluida else { return }
+        generation.status = .gerando
+        generation.erroCodigo = nil
+        generation.erroMensagem = nil
+        try modelContext.save()
+    }
+
+    /// Trecho pendente → gerando (12.2, requisição enviada).
+    func markChunkGenerating(_ trechoID: UUID) throws {
+        guard let chunk = try fetchChunk(trechoID), chunk.status == .pendente else { return }
+        chunk.status = .gerando
+        try modelContext.save()
+    }
+
+    /// Soma uma tentativa ao trecho (R8).
+    func incrementAttempts(_ trechoID: UUID) throws {
+        guard let chunk = try fetchChunk(trechoID) else { return }
+        chunk.tentativas += 1
+        try modelContext.save()
+    }
+
+    /// Trecho gerando → pendente (12.2): pausa pela pessoa ou app encerrado
+    /// antes de a requisição terminar.
+    func returnChunkToPending(_ trechoID: UUID) throws {
+        guard let chunk = try fetchChunk(trechoID), chunk.status == .gerando else { return }
+        chunk.status = .pendente
+        try modelContext.save()
+    }
+
+    /// Pausa a geração (12.1). Por erro, o trecho fica `falhou` com o código
+    /// (R8: tentativas esgotadas, texto recusado, sem internet, modelo).
+    /// Pela pessoa, sem erro.
+    func pause(_ generationID: UUID, failedChunk: UUID? = nil, code: String? = nil, message: String? = nil) throws {
+        guard let generation = try fetchGeneration(generationID), generation.status != .concluida else { return }
+        if let failedChunk, let chunk = try fetchChunk(failedChunk) {
+            chunk.status = .falhou
+            chunk.erroCodigo = code
+        }
+        generation.status = .pausada
+        generation.erroCodigo = code
+        generation.erroMensagem = message
+        try modelContext.save()
+    }
+
+    /// Falha a geração inteira (12.1: 401/403, R8). Trechos em andamento viram `falhou`.
+    func fail(_ generationID: UUID, code: String, message: String) throws {
+        guard let generation = try fetchGeneration(generationID), generation.status != .concluida else { return }
+        for chunk in generation.trechos where chunk.status == .gerando {
+            chunk.status = .falhou
+            chunk.erroCodigo = code
+        }
+        generation.status = .falhou
+        generation.erroCodigo = code
+        generation.erroMensagem = message
+        try modelContext.save()
+    }
+
+    /// "Retomar"/"Tentar de novo" (12.1): pausada ou falhou → gerando; trechos
+    /// `falhou` e `gerando` voltam a `pendente` (12.2).
+    func resume(_ generationID: UUID) throws {
+        guard let generation = try fetchGeneration(generationID),
+              generation.status == .pausada || generation.status == .falhou else { return }
+        for chunk in generation.trechos where chunk.status == .falhou || chunk.status == .gerando {
+            chunk.status = .pendente
+            chunk.erroCodigo = nil
+        }
+        generation.status = .gerando
+        generation.erroCodigo = nil
+        generation.erroMensagem = nil
+        try modelContext.save()
+    }
+
+    /// "Cancelar" (12.1, C3): apaga do disco os arquivos já gerados e remove a
+    /// geração e os trechos. O item fica só com texto (ou com a geração antiga,
+    /// se era uma troca de voz que não chegou ao trecho 0).
+    func cancel(_ generationID: UUID) throws {
+        guard let generation = try fetchGeneration(generationID), generation.status != .concluida else { return }
+        generation.status = .cancelada
+        audio.deleteFiles(generation.trechos.compactMap(\.arquivoAudio))
+        if generation.item?.geracao?.id == generationID { generation.item?.geracao = nil }
+        registry.remove(generationID: generationID)
+        modelContext.delete(generation)
+        try modelContext.save()
+    }
+
+    /// "Pular trecho" (E9): grava 0,5 s de silêncio no lugar do trecho recusado
+    /// e o marca pronto como pulado (seção 15, nota sobre E9).
+    func skipChunk(_ trechoID: UUID) throws {
+        guard let chunk = try fetchChunk(trechoID), let generation = chunk.geracao, chunk.status != .pronto else { return }
+        let relative = AudioStorage.relativePath(generationID: generation.id, order: chunk.ordem, format: .m4a)
+        let duration = try SilenceWriter.write(seconds: 0.5, to: audio.url(for: relative))
+        chunk.status = .gerando
+        try markChunkReady(trechoID: trechoID, arquivoAudio: relative, formato: .m4a, duracaoSegundos: duration,
+                           cost: .free, skipped: true)
+    }
+
+    /// "Gerar de novo com outra voz" (R14): cria a geração nova sem item; o
+    /// vínculo fica no `ReplacementRegistry` até o trecho 0 ficar pronto.
+    /// - Returns: o id da geração nova.
+    func createReplacementGeneration(itemID: UUID, request: GenerationRequest, chunks: [ChunkDraft]) throws -> UUID {
+        guard try fetchItem(itemID) != nil else { throw GenerationStoreError.itemNaoEncontrado }
+        let generation = GeracaoAudio(
+            provedor: request.provedor, modelo: request.modelo, vozId: request.vozId, vozNome: request.vozNome,
+            totalTrechos: chunks.count, custoEstimadoMin: request.custoEstimadoMin,
+            custoEstimadoMax: request.custoEstimadoMax, creditosEstimados: request.creditosEstimados, agora: clock.now
+        )
+        modelContext.insert(generation)
+        for (order, draft) in chunks.enumerated() {
+            let chunk = Trecho(ordem: order, texto: draft.texto, inicioCaractere: draft.inicioCaractere,
+                               fimCaractere: draft.fimCaractere)
+            modelContext.insert(chunk)
+            chunk.geracao = generation
+        }
+        try modelContext.save()
+        registry.register(generationID: generation.id, itemID: itemID)
+        return generation.id
+    }
+
+    /// R14: no trecho 0 da geração nova, apaga a antiga e seus arquivos, liga a
+    /// nova ao item e volta a posição de escuta a 0. Chamado dentro do
+    /// `markChunkReady`, no mesmo save.
+    func completeReplacementIfNeeded(_ generation: GeracaoAudio) throws {
+        guard generation.item == nil, let itemID = registry.itemID(forGeneration: generation.id),
+              let item = try fetchItem(itemID) else { return }
+        if let old = item.geracao {
+            audio.deleteFiles(old.trechos.compactMap(\.arquivoAudio))
+            item.geracao = nil
+            modelContext.delete(old)
+        }
+        item.geracao = generation
+        item.posicaoSegundos = 0
+        registry.remove(generationID: generation.id)
+    }
+
+    /// Na abertura: apaga gerações sem item que não são troca de voz
+    /// registrada (sobras de falha) e trocas cujo item sumiu.
+    /// - Returns: quantas gerações órfãs foram removidas.
+    @discardableResult
+    func removeOrphanGenerations() throws -> Int {
+        let pending = Set(registry.pendingGenerations)
+        var removed = 0
+        for generation in try modelContext.fetch(FetchDescriptor<GeracaoAudio>()) where generation.item == nil {
+            let itemExists = try registry.itemID(forGeneration: generation.id).flatMap(fetchItem) != nil
+            guard !pending.contains(generation.id) || !itemExists else { continue }
+            audio.deleteFiles(generation.trechos.compactMap(\.arquivoAudio))
+            registry.remove(generationID: generation.id)
+            modelContext.delete(generation)
+            removed += 1
+        }
+        try modelContext.save()
+        return removed
+    }
+
+    /// Busca uma geração pelo `id`.
+    func fetchGeneration(_ id: UUID) throws -> GeracaoAudio? {
+        try modelContext.fetch(FetchDescriptor<GeracaoAudio>(predicate: #Predicate { $0.id == id })).first
+    }
+}

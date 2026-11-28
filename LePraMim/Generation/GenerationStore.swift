@@ -51,17 +51,20 @@ extension GenerationStore: GenerationCreating {}
 actor GenerationStore: ModelActor {
     nonisolated let modelExecutor: any ModelExecutor
     nonisolated let modelContainer: ModelContainer
-    private let audio: AudioStorage
-    private let clock: any AppClock
+    let audio: AudioStorage
+    let clock: any AppClock
+    let registry: ReplacementRegistry
 
     /// Cria o store com um contexto próprio sobre o container, a pasta de
-    /// áudio e o relógio informados. Escrito à mão (em vez do macro
-    /// `@ModelActor`) para receber as dependências no init.
-    init(modelContainer: ModelContainer, audio: AudioStorage = AudioStorage(), clock: any AppClock = SystemClock()) {
+    /// áudio, o relógio e o registro de trocas de voz (R14). Escrito à mão (em
+    /// vez do macro `@ModelActor`) para receber as dependências no init.
+    init(modelContainer: ModelContainer, audio: AudioStorage = AudioStorage(), clock: any AppClock = SystemClock(),
+         registry: ReplacementRegistry = ReplacementRegistry()) {
         self.modelExecutor = DefaultSerialModelExecutor(modelContext: ModelContext(modelContainer))
         self.modelContainer = modelContainer
         self.audio = audio
         self.clock = clock
+        self.registry = registry
     }
 
     /// Cria a geração do item com seus trechos `pendente`, em `ordem` 0..n-1.
@@ -105,12 +108,16 @@ actor GenerationStore: ModelActor {
     /// `caracteresEnviados` e `duracaoTotalSegundos`; cria um `RegistroGasto`
     /// se o provedor for pago; e conclui a geração quando todos ficam prontos.
     /// Chamar de novo para um trecho já pronto não conta duas vezes.
+    /// Trecho pulado (E9) fica com `erroCodigo = "pulado"`, sem gasto e sem
+    /// contar caracteres enviados. Na troca de voz (R14), o trecho 0 pronto
+    /// substitui a geração antiga do item.
     func markChunkReady(
         trechoID: UUID,
         arquivoAudio: String,
         formato: FormatoAudio,
         duracaoSegundos: Double,
-        cost: ChunkCost
+        cost: ChunkCost,
+        skipped: Bool = false
     ) throws {
         guard let chunk = try fetchChunk(trechoID) else { throw GenerationStoreError.trechoNaoEncontrado }
         guard let generation = chunk.geracao else { throw GenerationStoreError.geracaoNaoEncontrada }
@@ -121,11 +128,11 @@ actor GenerationStore: ModelActor {
         chunk.arquivoAudio = arquivoAudio
         chunk.formato = formato
         chunk.duracaoSegundos = duracaoSegundos
-        chunk.erroCodigo = nil
+        chunk.erroCodigo = skipped ? GenerationErrorCode.pulado : nil
         generation.trechosProntos += 1
-        generation.caracteresEnviados += chunk.texto.count
+        if !skipped { generation.caracteresEnviados += chunk.texto.count }
         generation.duracaoTotalSegundos += duracaoSegundos
-        if generation.provedor.isPaid {
+        if generation.provedor.isPaid, !skipped {
             modelContext.insert(RegistroGasto(
                 provedor: generation.provedor,
                 modelo: generation.modelo,
@@ -139,13 +146,16 @@ actor GenerationStore: ModelActor {
             generation.status = .concluida
             generation.concluidaEm = now
         }
+        if chunk.ordem == 0 { try completeReplacementIfNeeded(generation) }
         try modelContext.save()
     }
 
     /// Retomada ao abrir o app (R11): trechos `gerando` voltam para `pendente`
     /// (o app foi encerrado no meio da requisição).
-    /// - Returns: os `id`s das gerações `gerando`, que a fila retoma sozinha.
-    ///   Gerações `pausada` não entram: só retomam por ação da pessoa.
+    /// - Returns: os `id`s das gerações `gerando` — e das `pendente`, que a
+    ///   pessoa pediu e o app fechou antes de começar —, na ordem em que foram
+    ///   pedidas; a fila retoma sozinha. Gerações `pausada` não entram: só
+    ///   retomam por ação da pessoa.
     func resumePending() throws -> [UUID] {
         let chunks = try modelContext.fetch(FetchDescriptor<Trecho>())
         for chunk in chunks where chunk.status == .gerando {
@@ -153,7 +163,7 @@ actor GenerationStore: ModelActor {
         }
         try modelContext.save()
         let generations = try modelContext.fetch(FetchDescriptor<GeracaoAudio>(sortBy: [SortDescriptor(\.iniciadaEm)]))
-        return generations.filter { $0.status == .gerando }.map(\.id)
+        return generations.filter { $0.status == .gerando || $0.status == .pendente }.map(\.id)
     }
 
     /// Registra o gasto de uma amostra de voz de provedor pago (R10,
@@ -177,12 +187,12 @@ actor GenerationStore: ModelActor {
     }
 
     /// Busca um item pelo `id`.
-    private func fetchItem(_ id: UUID) throws -> ItemBiblioteca? {
+    func fetchItem(_ id: UUID) throws -> ItemBiblioteca? {
         try modelContext.fetch(FetchDescriptor<ItemBiblioteca>(predicate: #Predicate { $0.id == id })).first
     }
 
     /// Busca um trecho pelo `id`.
-    private func fetchChunk(_ id: UUID) throws -> Trecho? {
+    func fetchChunk(_ id: UUID) throws -> Trecho? {
         try modelContext.fetch(FetchDescriptor<Trecho>(predicate: #Predicate { $0.id == id })).first
     }
 }

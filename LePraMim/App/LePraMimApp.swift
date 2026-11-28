@@ -40,9 +40,8 @@ struct RootView: View {
                 .font(.largeTitle)
         }
         .sheet(item: $demoReview) { model in
-            ReviewView(model: model, library: services.library, generations: services.generations) { _ in
-                demoReview = nil
-            }
+            ReviewView(model: model, library: services.library, generations: services.generations,
+                       enqueue: { await services.enqueue($0) }, onFinish: { _ in demoReview = nil })
         }
         .sheet(isPresented: $demoIphoneVoices) {
             NavigationStack { IphoneVoicesView() }

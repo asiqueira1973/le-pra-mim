@@ -614,6 +614,7 @@ Tom: direto, frases curtas, sem exclamações de marketing. Conteúdo final, nã
 | E8 | Limite / instabilidade | A <provedor> não respondeu depois de 3 tentativas. A geração foi pausada e nada do que já ficou pronto foi perdido. [Tentar de novo] |
 | E9 | Texto recusado | A <provedor> recusou um trecho deste texto. [Ver trecho] [Pular trecho] |
 | E10 | Provedor fora do ar (fora da geração: Ajustes, amostra) | A <provedor> não respondeu. Tente de novo em instantes. *(acrescentado e aprovado em 27/11/2026, épico 8.5)* |
+| E11 | Modelo indisponível (RK2, 404 na geração) | O modelo escolhido não está mais disponível na <provedor>. Escolha outro em Ajustes > Voz > <provedor>. *(acrescentado em 28/11/2026 no épico 8.7; aguarda aprovação do responsável de produto)* |
 | N1 | Notificação | Geração pausada: <titulo> |
 | SH1 | Share — sucesso | Salvo no Lê pra Mim |
 | SH2 | Share — erro | Não foi possível salvar. Abra o Lê pra Mim e cole o link. |

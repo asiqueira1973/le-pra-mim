@@ -7,6 +7,8 @@ struct ReviewView: View {
     @State var model: ReviewModel
     let library: LibraryRepository
     let generations: GenerationStore
+    /// Põe a geração na fila (épico 8.7); nulo nas prévias.
+    var enqueue: ((UUID) async -> Void)?
     /// Chamado ao fechar: com o id do item salvo, ou nulo se cancelou.
     let onFinish: (UUID?) -> Void
 
@@ -114,6 +116,7 @@ struct ReviewView: View {
     private func createAudio() async {
         do {
             guard let created = try await model.createAudio(library: library, generations: generations) else { return }
+            await enqueue?(created.generation)
             createdItem = created.item
             preparing = true
         } catch {

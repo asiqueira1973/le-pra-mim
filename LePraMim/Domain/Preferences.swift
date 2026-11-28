@@ -25,8 +25,9 @@ struct ProviderConfig: Sendable, Equatable, Codable {
 
 /// Preferências do app no `UserDefaults` do App Group (seção 7: provedor
 /// padrão, velocidade padrão, aparência, onboarding visto). Chaves de API
-/// nunca entram aqui: só no Keychain (seção 20.2).
-struct Preferences {
+/// nunca entram aqui: só no Keychain (seção 20.2). `UserDefaults` é seguro
+/// entre threads; por isso `@unchecked Sendable`.
+struct Preferences: @unchecked Sendable {
     private enum Key {
         static let defaultVoice = "vozPadrao"
         static func config(_ provedor: Provedor) -> String { "configProvedor.\(provedor.rawValue)" }

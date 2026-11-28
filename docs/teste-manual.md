@@ -33,5 +33,12 @@ Itens que dependem de aparelho, rede ou outro app (spec, seção 22). Marque com
 - [ ] OpenAI: testar `gpt-4o-mini-tts`, `tts-1` e `tts-1-hd` com 2 ou 3 vozes; anotar qual fica como padrão.
 - [ ] Revogar a chave no site do provedor e gerar: aparece a mensagem de chave recusada e nada é repetido.
 
+## Épico 8.7 — Motor de geração
+- [ ] **iOS 26**, aparelho: "Criar áudio" num texto longo e bloquear a tela — a geração continua, com o progresso do sistema mostrando o título do item e "Gerando áudio — n de total".
+- [ ] **iOS 18**, aparelho: o mesmo — a geração roda enquanto o sistema deixa; ao reabrir, continua do primeiro trecho não pronto.
+- [ ] Forçar o fechamento do app (deslizar para cima) no meio de uma geração de 20 trechos e reabrir: retoma sem gerar de novo os prontos.
+- [ ] Primeira geração com mais de 10 trechos: o iPhone pede permissão de notificação uma única vez. Com permissão, tirar a internet no meio: chega "Geração pausada: <título>".
+- [ ] Modo avião no meio da geração: pausa com "Sem conexão…"; "Tentar de novo" com rede retoma.
+
 ## Épicos seguintes
 (adicionados a cada épico: geração com tela bloqueada em iOS 18 e 26, ligação no meio da reprodução, AirPlay, VoiceOver, chave revogada no meio da geração, 3 artigos por provedor para o preâmbulo do Gemini.)
