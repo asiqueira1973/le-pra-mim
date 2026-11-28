@@ -71,6 +71,7 @@ targets:
       # na extensão, para ficar abaixo de 100 MB de memória (critério 8.2).
       - path: LePraMim/App/AppGroup.swift
       - path: LePraMim/Shared/InboxEntry.swift
+      - path: LePraMim/Shared/SharedLinkExtractor.swift
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.dablab.lepramim.share

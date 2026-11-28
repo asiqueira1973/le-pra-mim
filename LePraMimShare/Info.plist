@@ -1,8 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
   Info.plist da Share Extension (spec, regra R4). Aparece na folha de
-  compartilhamento para um link web ou uma página do Safari por vez. No Safari,
-  SharePreprocessing.js entrega também o HTML da página aberta.
+  compartilhamento para um link web, uma página do Safari ou um texto com
+  link (X, LinkedIn — regra R23). No Safari, SharePreprocessing.js entrega
+  também o HTML da página aberta.
 -->
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
@@ -43,6 +44,8 @@
 				<integer>1</integer>
 				<key>NSExtensionActivationSupportsWebPageWithMaxCount</key>
 				<integer>1</integer>
+				<key>NSExtensionActivationSupportsText</key>
+				<true/>
 			</dict>
 		</dict>
 	</dict>

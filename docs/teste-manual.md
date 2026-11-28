@@ -64,5 +64,12 @@ Itens que dependem de aparelho, rede ou outro app (spec, seção 22). Marque com
 - [ ] Item gerado com a voz do iPhone: "Exportar áudio" não aparece (R15).
 - [ ] VoiceOver: Biblioteca, Adicionar, Revisar e Player inteiros navegáveis com rótulos em português.
 
+## Épico 8.12 — Compartilhar de outros apps
+- [ ] Substack (app): Compartilhar → Lê pra Mim → "Salvo no Lê pra Mim" → item com o texto do post.
+- [ ] Medium (app): artigo aberto vira item; artigo só para membros vem com aviso de texto curto ao abrir.
+- [ ] X (app): compartilhar um artigo/post → item criado (ou aviso de texto curto, se exigir login).
+- [ ] LinkedIn (app): compartilhar um artigo → item criado (ou aviso de texto curto).
+- [ ] Notas: compartilhar um texto sem link → "Não foi possível salvar. Abra o Lê pra Mim e cole o link."
+
 ## Épicos seguintes
 (adicionados a cada épico: geração com tela bloqueada em iOS 18 e 26, ligação no meio da reprodução, AirPlay, VoiceOver, chave revogada no meio da geração, 3 artigos por provedor para o preâmbulo do Gemini.)

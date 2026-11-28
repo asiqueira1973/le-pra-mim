@@ -53,9 +53,10 @@ struct SharedPage {
     let title: String?
     let html: String?
 
-    /// Procura primeiro o resultado do `SharePreprocessing.js` (Safari) e, sem
-    /// ele, um link web comum.
-    /// - Returns: a página, ou nulo se não houver link http(s).
+    /// Procura primeiro o resultado do `SharePreprocessing.js` (Safari); sem
+    /// ele, um link (URL, texto ou dados) e, por fim, o primeiro link de um
+    /// texto compartilhado (R23).
+    /// - Returns: a página, ou nulo se não houver link http(s) (SH2).
     @MainActor
     static func read(from providers: [NSItemProvider]) async -> SharedPage? {
         let propertyList = UTType.propertyList.identifier
@@ -67,11 +68,13 @@ struct SharedPage {
                 return SharedPage(url: url, title: results["title"] as? String, html: results["html"] as? String)
             }
         }
-        let urlType = UTType.url.identifier
-        for provider in providers where provider.hasItemConformingToTypeIdentifier(urlType) {
-            if let item = try? await provider.loadItem(forTypeIdentifier: urlType),
-               let url = item as? URL, let scheme = url.scheme?.lowercased(), scheme.hasPrefix("http") {
-                return SharedPage(url: url.absoluteString, title: nil, html: nil)
+        // Link (Substack, Medium e outros) e texto com link (X, LinkedIn), R23.
+        for type in [UTType.url.identifier, UTType.plainText.identifier, UTType.text.identifier] {
+            for provider in providers where provider.hasItemConformingToTypeIdentifier(type) {
+                if let item = try? await provider.loadItem(forTypeIdentifier: type),
+                   let url = SharedLinkExtractor.webURL(fromSharedItem: item) {
+                    return SharedPage(url: url.absoluteString, title: nil, html: nil)
+                }
             }
         }
         return nil

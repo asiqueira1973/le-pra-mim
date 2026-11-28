@@ -67,6 +67,8 @@ O cenário que define a arquitetura: **gerar um texto longo enquanto o app vai p
 12. Exportar o áudio como .m4a (exceto voz do iPhone — regra R15).
 13. Aparência (sistema / claro / escuro).
 14. Repositório público no GitHub desde o primeiro commit, no mesmo padrão dos outros apps iOS da Dab Lab: README com telas, licença de leitura e estudo, CONTRIBUTING (issues sim, pull requests não), fechamento automático de PRs, avisos de terceiros e verificação de segredos (seção 18.2).
+15. Compartilhar a partir de outros apps (Substack, Medium, X, LinkedIn e quaisquer que mandem texto com link): a Share Extension aceita também texto e usa o primeiro link dele (R23). *(acrescentado em 28/11/2026)*
+16. Importar em lote um arquivo `.txt`/`.csv` com um link por linha: até 20 links por arquivo, cada um vira um item só com texto (R24). *(acrescentado em 28/11/2026)*
 
 ### Fora
 | Item | Destino | Motivo / dependência |
@@ -435,6 +437,24 @@ Ordem de implementação: 8.0 → 8.11.
 - [ ] Workflow de segredos passa no último commit; um PR aberto por outra conta de teste é fechado com o comentário padrão.
 - [ ] Ao publicar na App Store: status vira "Publicado na App Store (iOS)" e o link "Baixar na App Store" entra logo abaixo do subtítulo.
 
+### 8.12 Compartilhar de outros apps *(acrescentado em 28/11/2026)*
+**Objetivo:** o Lê pra Mim aparece e funciona no Compartilhar de apps que mandam o link dentro de um texto (X, LinkedIn) ou como link (Substack, Medium).
+**Fluxo:** app → Compartilhar → Lê pra Mim → "Salvo no Lê pra Mim" → item no topo da Biblioteca com selo "Novo" (mesmo caminho da R4).
+**Critérios de aceite:**
+- [ ] Texto compartilhado com um link http(s) dentro grava a caixa de entrada com esse link (R23); sem link, mostra SH2.
+- [ ] Link compartilhado como URL, texto ou dados funciona igual.
+- [ ] Os links dos formatos de Substack, Medium, X e LinkedIn são reconhecidos (testes com exemplos escritos para o teste).
+- [ ] Página que exige login vira item com o aviso de texto curto (E3) ao abrir, sem erro (manual, com os apps).
+
+### 8.13 Importar links em lote *(acrescentado em 28/11/2026)*
+**Objetivo:** criar vários itens de uma vez a partir de um arquivo com um link por linha.
+**Fluxo:** Adicionar → documento → arquivo `.txt`/`.csv` que é uma lista de links (R24) → T23 Importar links ("N links encontrados", avisos B2/B3, [Importar]) → progresso B5 com Cancelar → resultado B6 → Biblioteca com os itens novos (selo "Novo").
+**Critérios de aceite:**
+- [ ] Arquivo em que as linhas não vazias são links abre a T23; arquivo de texto comum continua sendo importado como documento.
+- [ ] No máximo 20 links por arquivo; links repetidos (depois da R1) contam uma vez; links que já estão na biblioteca são pulados.
+- [ ] Cada link vira um item `link` só com texto, sem gerar áudio (princípio 5), na ordem do arquivo; falhas são contadas e não param o lote.
+- [ ] Cancelar para depois do link em andamento; o que já entrou fica.
+
 ## 9. Fluxos principais ponta a ponta
 
 ### 9.1 Primeiro artigo sem chave
@@ -480,6 +500,7 @@ Menu de contexto → Gerar de novo com outra voz → escolhe voz → vê custo �
 | T20 | Privacidade | Texto P-1 | — | — | — |
 | T21 | Sobre | Versão, link do repositório, créditos (Readability.js, ZIPFoundation) | Abrir links | — | — |
 | T22 | Share Extension | "Salvo no Lê pra Mim" / erro | OK | — | Caixa de entrada do App Group |
+| T23 | Importar links (folha) | Quantidade de links, avisos de limite e de repetidos, progresso, resultado | Importar, Cancelar, OK | ItemBiblioteca (urlOrigem) | ItemBiblioteca |
 
 ## 11. Regras de negócio
 
@@ -507,6 +528,8 @@ Menu de contexto → Gerar de novo com outra voz → escolhe voz → vê custo �
 | R20 | Sincronia da transcrição | Dentro de cada trecho, o tempo de cada frase é proporcional ao número de caracteres da frase sobre o total do trecho, aplicado à duração real do trecho. Destaque por frase. Não é automático nem exato por palavra | `Player/TranscriptTimeline` |
 | R21 | Pular | ±15 s; atravessa limites de trecho | `Player` |
 | R22 | Idioma | Detectado com `NLLanguageRecognizer` sobre os primeiros 2.000 caracteres; confiança < 0,6 → nulo, trata como pt-BR | `Import/LanguageDetector` |
+| R23 | Link no Compartilhar | A extensão aceita URL, página do Safari e texto; de texto, usa o primeiro link `http(s)` (detector de links do sistema), sem pontuação final; R1 se aplica no processamento | `Shared/SharedLinkExtractor` |
+| R24 | Lista de links | Arquivo `.txt`/`.csv` é lista de links quando todas as linhas não vazias são um link (aceita vírgula ou ponto e vírgula depois do link, para `.csv`). Até 20 links por arquivo (os primeiros); repetidos depois da R1 contam uma vez; links já na biblioteca (mesmo `urlOrigem`) são pulados. Um link por vez; item salvo mesmo com texto curto (E3, como no Compartilhar); falha conta e segue | `Import/LinkListParser`, `Import/BatchImporter` |
 
 O que **não** é automático: o app nunca troca de provedor sozinho quando um falha; nunca gera áudio sem a pessoa tocar em "Criar áudio"; nunca apaga áudio por falta de espaço.
 
@@ -616,6 +639,12 @@ Tom: direto, frases curtas, sem exclamações de marketing. Conteúdo final, nã
 | E10 | Provedor fora do ar (fora da geração: Ajustes, amostra) | A <provedor> não respondeu. Tente de novo em instantes. *(acrescentado e aprovado em 27/11/2026, épico 8.5)* |
 | E11 | Modelo indisponível (RK2, 404 na geração) | O modelo escolhido não está mais disponível na <provedor>. Escolha outro em Ajustes > Voz > <provedor>. *(acrescentado em 28/11/2026 no épico 8.7; aprovado em 28/11/2026)* |
 | E12 | Exportação falhou | Não foi possível exportar o áudio. Tente de novo. *(28/11/2026, texto escolhido pelo agente a pedido do responsável de produto)* |
+| B1 | Importar links — quantidade | <n> links encontrados (1 link encontrado) |
+| B2 | Importar links — limite | Só os primeiros 20 serão importados. |
+| B3 | Importar links — repetidos | <m> já estão na biblioteca e serão pulados. (1 já está na biblioteca e será pulado.) |
+| B4 | Importar links — botão | Importar |
+| B5 | Importar links — progresso | Importando <i> de <n>… |
+| B6 | Importar links — resultado | <k> itens importados. <f> links não abriram. (1 item importado. 1 link não abriu.) |
 | N1 | Notificação | Geração pausada: <titulo> |
 | SH1 | Share — sucesso | Salvo no Lê pra Mim |
 | SH2 | Share — erro | Não foi possível salvar. Abra o Lê pra Mim e cole o link. |
