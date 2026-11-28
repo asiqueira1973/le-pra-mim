@@ -17,12 +17,17 @@ final class ReviewModel {
     }
 
     let mode: Mode
+    /// Data de entrada do item (T8); agora, para importação nova.
+    var importedAt = Date()
     /// Documento em revisão; o texto muda pela tela Editar texto (T7).
     private(set) var document: ImportedDocument
     /// Voz escolhida na T6.
     var voice: VoiceSelection
-    /// Saldo de créditos da ElevenLabs, quando conhecido (8.5).
-    var saldoCreditos: Int?
+    /// Saldo de créditos da ElevenLabs, do catálogo salvo nos Ajustes (R9).
+    var saldoCreditos: Int? {
+        voice.provedor == .elevenlabs ? catalog.cached(.elevenlabs)?.credits?.remaining : nil
+    }
+    private let catalog: ProviderCatalog
     /// "Criar áudio" em andamento: o botão fica desativado e um segundo toque
     /// não cria outro item.
     private(set) var isCreatingAudio = false
@@ -33,9 +38,10 @@ final class ReviewModel {
     /// Começa com a voz padrão utilizável (voz do iPhone sem chave).
     init(document: ImportedDocument, mode: Mode = .new, voice: VoiceSelection? = nil,
          keys: any KeyAvailability = KeychainStore(), preferences: Preferences = Preferences(),
-         clock: any AppClock = SystemClock()) {
+         clock: any AppClock = SystemClock(), catalog: ProviderCatalog = ProviderCatalog()) {
         self.document = document
         self.mode = mode
+        self.catalog = catalog
         self.keys = keys
         self.clock = clock
         self.preferences = preferences
@@ -111,6 +117,7 @@ final class ReviewModel {
         )
         self.init(document: document, mode: regenerate ? .regenerate(item.id) : .existing(item.id),
                   keys: keys, preferences: preferences)
+        importedAt = item.criadoEm
     }
 
     /// "Salvar": item novo é criado só com texto, sem geração (critério 8.3);

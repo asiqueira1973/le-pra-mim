@@ -88,11 +88,7 @@ final class AppServices {
         } else {
             try? await queue.resumeIfIdle()
         }
-        let result = await inbox.process()
-        if result != InboxResult() {
-            lastInboxResult = result
-            libraryChanged()
-        }
+        recordInboxResult(await inbox.process())
     }
 
     /// Aparência escolhida (T12), aplicada na raiz.
@@ -101,6 +97,25 @@ final class AppServices {
     /// A aparência mudou nos Ajustes.
     func appearanceChanged() {
         appearance = preferences.appearance
+    }
+
+    /// Mensagem de compartilhamento que não pôde ser salvo (E2/E5), para a
+    /// Biblioteca avisar uma vez.
+    var inboxFailureMessage: String? {
+        lastInboxResult.failed.first?.message
+    }
+
+    /// Guarda o resultado da caixa de entrada para a Biblioteca recarregar e
+    /// avisar falhas (R4).
+    func recordInboxResult(_ result: InboxResult) {
+        guard result != InboxResult() else { return }
+        lastInboxResult = result
+        libraryChanged()
+    }
+
+    /// A Biblioteca mostrou o aviso de falha do Compartilhar.
+    func acknowledgeInboxFailures() {
+        lastInboxResult.failed = []
     }
 
     /// Avisa as listas que a biblioteca mudou.

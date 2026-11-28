@@ -229,6 +229,10 @@ struct PlayerSnapshot: Sendable, Equatable {
     let source: String?
     let urlOrigem: String?
     let cover: Data?
+    /// Origem, idioma e data de entrada do item (detalhes da importação, T8).
+    var origem: OrigemItem = .link
+    var idioma: String?
+    var createdAt = Date()
     let position: Double
     let state: EstadoLeitura
     let totalCharacters: Int
@@ -262,7 +266,8 @@ extension GenerationStore {
         let failed = generation?.trechos.first { $0.status == .falhou }
         return PlayerSnapshot(
             itemID: item.id, title: item.titulo, source: item.dominio ?? item.nomeArquivo, urlOrigem: item.urlOrigem,
-            cover: item.imagemCapa, position: item.posicaoSegundos, state: item.estadoLeitura,
+            cover: item.imagemCapa, origem: item.origem, idioma: item.idioma, createdAt: item.criadoEm,
+            position: item.posicaoSegundos, state: item.estadoLeitura,
             totalCharacters: item.contagemCaracteres, generation: try generation.flatMap { try info($0.id) },
             errorCode: generation?.erroCodigo, errorMessage: generation?.erroMensagem,
             failedChunk: failed.map { ($0.id, $0.texto) }, chunks: chunks

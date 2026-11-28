@@ -12,3 +12,11 @@ Aprovado em 28/11/2026 (autorização para seguir os épicos enquanto o respons�
 ## Fora do alcance do agente
 - PR aberto por outra conta para provar o `close-prs.yml` (precisa de uma segunda conta do GitHub).
 - Status "Publicado na App Store" e link da loja: só depois da aprovação.
+
+## Divergências e achados na implementação
+- Telas: o teste 04 (player) abre sem `-demoData`, porque o player de demonstração cria o próprio item e a semeadura em paralelo trocava o item no player; o 03 espera a barra "Revisar". `screenshots.sh` fixa a barra de status em 9:41 e tamanho de letra padrão.
+- `DOCUMENTACAO-TECNICA.md` escrita a partir do código por um agente separado; ao comparar código e spec ele achou quatro problemas, corrigidos aqui:
+  - saldo da ElevenLabs na T5 e data/origem reais na T8: testes que reproduzem commitados antes da correção (`36be884`). Nesse commit o teste da T8 falhava por **não compilar** (uso errado de `await` dentro de `XCTUnwrap` no próprio teste, além da API que ainda não existia); a linha foi corrigida no teste antes de ligar o modo de correção, sem mudar o que ele verifica — registrado aqui por transparência;
+  - aviso de falha do Compartilhar e timeout da voz do iPhone repetindo pela R8: os testes (`DocFindingsFollowUpTests`) entraram **depois** da correção, apontado pelo verificador. Para compensar, foram conferidos contra o código antigo revertendo só as linhas da correção: 3 asserções falham; com a correção, passam. Para o teste, o timeout da voz do iPhone passou a ser propriedade da instância (padrão 60 s) e o registro do resultado da caixa de entrada virou `AppServices.recordInboxResult`.
+- "Como rodar" conferido numa cópia limpa do GitHub (`git clone` → `xcodegen generate` → build → `scripts/verify.sh`): passa sem passo escondido.
+- Não feito (fora do alcance): PR de outra conta para provar o `close-prs.yml`; status e link da App Store.

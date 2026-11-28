@@ -80,7 +80,7 @@ struct PlayerView: View {
         }
         .sheet(isPresented: $showDetails) {
             if let snapshot = player.snapshot {
-                NavigationStack { ImportDetailsView(document: Self.document(from: snapshot)) }
+                NavigationStack { ImportDetailsView(document: Self.document(from: snapshot), importedAt: snapshot.createdAt) }
             }
         }
     }
@@ -373,9 +373,9 @@ struct PlayerView: View {
     /// Detalhes da importação (T8) a partir do retrato do player.
     static func document(from snapshot: PlayerSnapshot) -> ImportedDocument {
         ImportedDocument(titulo: snapshot.title, texto: snapshot.chunks.map(\.text).joined(separator: "\n\n"),
-                         origem: snapshot.urlOrigem == nil ? .documento : .link, urlOrigem: snapshot.urlOrigem,
+                         origem: snapshot.origem, urlOrigem: snapshot.urlOrigem,
                          dominio: snapshot.urlOrigem == nil ? nil : snapshot.source,
-                         nomeArquivo: snapshot.urlOrigem == nil ? snapshot.source : nil)
+                         nomeArquivo: snapshot.urlOrigem == nil ? snapshot.source : nil, idioma: snapshot.idioma)
     }
 }
 

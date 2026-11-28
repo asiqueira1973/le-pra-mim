@@ -51,7 +51,7 @@ struct ReviewView: View {
                         }
                     }
                     NavigationLink("Detalhes da importação") {
-                        ImportDetailsView(document: model.document)
+                        ImportDetailsView(document: model.document, importedAt: model.importedAt)
                     }
                 }
             }

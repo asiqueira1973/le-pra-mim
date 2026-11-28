@@ -4,7 +4,9 @@ import AVFoundation
 /// um `.m4a` por trecho, sem rede e sem chave (princípio 3).
 struct IphoneSpeechProvider: SpeechProvider {
     /// Tempo máximo para gerar um trecho (mesmo timeout da R8).
-    static let timeout: Duration = .seconds(60)
+    static let defaultTimeout: Duration = .seconds(60)
+    /// Tempo máximo desta instância (testes usam um curto).
+    var timeout: Duration = IphoneSpeechProvider.defaultTimeout
 
     var id: Provedor { .vozIphone }
     var chunkLimit: Int { Provedor.vozIphone.chunkLimit }
@@ -22,13 +24,13 @@ struct IphoneSpeechProvider: SpeechProvider {
 
     /// Gera o trecho e grava `<saída>.m4a` (R17).
     /// - Throws: `AudioWriteError.semAudio` se o sintetizador não produzir nada;
-    ///   timeout vira `URLError(.timedOut)`, que a R8 trata como tentativa a repetir.
+    ///   timeout vira `ProviderError.instavel`, que a R8 repete.
     func synthesize(_ text: String, context: SynthesisContext) async throws -> SynthesizedAudio {
         let url = context.outputURLWithoutExtension.appendingPathExtension(FormatoAudio.m4a.rawValue)
         let voice = AVSpeechSynthesisVoice(identifier: context.voiceID)
             ?? IphoneVoices.best(for: context.language)
         let job = IphoneSynthesisJob(text: text, voice: voice, url: url)
-        let duration = try await job.run(timeout: Self.timeout)
+        let duration = try await job.run(timeout: timeout)
         return SynthesizedAudio(fileURL: url, format: .m4a, durationSeconds: duration)
     }
 
@@ -66,7 +68,8 @@ private final class IphoneSynthesisJob: NSObject, AVSpeechSynthesizerDelegate, @
     func run(timeout: Duration) async throws -> Double {
         let timeoutTask = Task { [weak self] in
             try await Task.sleep(for: timeout)
-            self?.finish(error: URLError(.timedOut))
+            // Timeout conta como instabilidade: repete pela R8 (como 5xx).
+            self?.finish(error: ProviderError.instavel)
         }
         defer { timeoutTask.cancel() }
         return try await withTaskCancellationHandler {

@@ -545,7 +545,7 @@ Como cada resposta vira erro (`Providers/ProviderHTTP.swift`) e o que a geraçã
 | 400 | `textoRecusado` | Não | `pausada`; trecho `falhou` | E9 com "Ver trecho"/"Pular trecho" |
 | 404 | `modeloIndisponivel` | Não | `pausada` | E11 |
 | Outro status, redirecionamento (recusado) | `respostaInvalida` | Não | `pausada` | E8 |
-| Erro que não é do provedor (ex.: falha de gravação, timeout da voz do iPhone) | tratado como `instavel`, sem repetir | Não | `pausada` | E8 |
+| Erro que não é do provedor (ex.: falha de gravação) | tratado como `instavel`, sem repetir | Não | `pausada` | E8 |
 
 Fora da geração (validação, catálogo, amostra), a mensagem é E7 para chave recusada, E1 sem internet e E10 nos demais casos. O app nunca troca de provedor sozinho.
 
@@ -669,12 +669,14 @@ Reunidas das seções "Divergências" de `plans/00` a `plans/11`, de `plans/pedi
 - Os trechos são decodificados e regravados num único `.m4a` AAC 64 kbps mono, e uma exportação de passagem grava título e artista sem recodificar.
 - O temporário é apagado ao fechar a folha por botão **ou gesto**, e também se a exportação falhar no meio.
 
-### 8.10 Observado no código, ainda não registrado nos planos
+### 8.10 Achados ao escrever esta documentação (corrigidos no épico 8.11)
 
-- **Saldo da ElevenLabs não aparece na T5.** A R9 pede "≈ N créditos + saldo da conta"; o `ReviewModel` tem `saldoCreditos`, mas nenhuma tela o preenche. O saldo aparece só na T13.
-- **T8 "Importado em" mostra a hora em que a tela abre**, não `criadoEm`. Aberta do player, a T8 é montada a partir do retrato do player: compartilhamento aparece como "Link", o idioma sai como Português do Brasil e a contagem é dos trechos.
-- **Falhas do Compartilhar não chegam à tela.** O `InboxProcessor` guarda os erros em `AppServices.lastInboxResult`, mas a Biblioteca ainda não os mostra.
-- **Timeout da voz do iPhone não repete.** O timeout de 60 s vira `URLError`, que a `RetryPolicy` não repete: a geração pausa na hora com E8, cujo texto fala em 3 tentativas. O mesmo vale para `respostaInvalida`.
+Estes quatro pontos apareceram na comparação entre código e spec. Os testes que reproduzem os dois primeiros estão em `LePraMimTests/Review/DocFindingsTests.swift` e foram commitados falhando antes da correção.
+
+- **Saldo da ElevenLabs na T5.** `ReviewModel.saldoCreditos` passou a vir do catálogo salvo nos Ajustes: a linha mostra "≈ N créditos · saldo M" (R9).
+- **T8 "Importado em".** Mostra `criadoEm` do item (revisão de item salvo e player); importação nova mostra o momento da importação. Aberta do player, a T8 usa a origem e o idioma reais do item.
+- **Falhas do Compartilhar.** A Biblioteca avisa uma vez a mensagem do primeiro compartilhamento que não pôde ser salvo (E2 ou E5).
+- **Timeout da voz do iPhone.** Virou `ProviderError.instavel` e repete pela R8 antes de pausar com E8. Resposta inválida (`respostaInvalida`) continua sem repetir e pausa com E8.
 
 ---
 

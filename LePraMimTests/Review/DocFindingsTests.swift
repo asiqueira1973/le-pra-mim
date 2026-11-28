@@ -29,10 +29,44 @@ final class DocFindingsTests: XCTestCase {
         let item = ItemBiblioteca(titulo: "Dom Casmurro", origem: .compartilhamento, texto: DataTestEnvironment.sampleText,
                                   urlOrigem: "https://exemplo.com.br/x", dominio: "exemplo.com.br", idioma: "en", agora: created)
         try env.library.save(item)
-        let snapshot = try await XCTUnwrap(try env.generations.playerSnapshot(itemID: item.id))
+        let fetched = try await env.generations.playerSnapshot(itemID: item.id)
+        let snapshot = try XCTUnwrap(fetched)
         XCTAssertEqual(snapshot.createdAt, created)
         let document = PlayerView.document(from: snapshot)
         XCTAssertEqual(document.origem, .compartilhamento)
         XCTAssertEqual(document.idioma, "en")
+    }
+}
+
+/// Os outros dois achados da documentação (testes acrescentados depois da
+/// correção e conferidos contra o código antigo — ver plans/11-publicacao.md).
+@MainActor
+final class DocFindingsFollowUpTests: XCTestCase {
+    /// Falha do Compartilhar (E2/E5) vira aviso único na Biblioteca.
+    func testShareFailureIsReportedOnce() {
+        let services = AppServices(inMemory: true)
+        XCTAssertNil(services.inboxFailureMessage)
+        services.recordInboxResult(InboxResult(created: [], failed: [.textoGrandeDemais], deferred: 0))
+        XCTAssertEqual(services.inboxFailureMessage,
+                       "Este texto passa de 200 mil caracteres. Divida o documento e importe as partes.")
+        services.acknowledgeInboxFailures()
+        XCTAssertNil(services.inboxFailureMessage)
+    }
+
+    /// R8: o timeout da voz do iPhone é instabilidade, que a política repete.
+    func testIphoneTimeoutIsRetryable() async throws {
+        var provider = IphoneSpeechProvider()
+        provider.timeout = .milliseconds(1)
+        let target = FileManager.default.temporaryDirectory.appending(path: "timeout-\(UUID().uuidString)")
+        do {
+            _ = try await provider.synthesize(String(repeating: DemoContent.domCasmurro.texto, count: 2), context: SynthesisContext(
+                voiceID: VoiceSelection.iphoneDefault().vozId, model: nil, language: nil,
+                previousText: nil, nextText: nil, outputURLWithoutExtension: target
+            ))
+            XCTFail("Deveria estourar o tempo")
+        } catch {
+            XCTAssertEqual(error as? ProviderError, .instavel)
+            XCTAssertTrue(RetryPolicy.isRetryable(error))
+        }
     }
 }

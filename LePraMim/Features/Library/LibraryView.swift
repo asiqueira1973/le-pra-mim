@@ -98,6 +98,12 @@ struct LibraryView: View {
             ExportShareSheet(file: file) { exported = nil }
                 .onAppear { lastExport = file.url }
         })
+        // Compartilhamento que não pôde ser salvo (E2, E5): avisa uma vez.
+        .alert(services.inboxFailureMessage ?? "",
+               isPresented: Binding(get: { services.inboxFailureMessage != nil },
+                                    set: { if !$0 { services.acknowledgeInboxFailures() } })) {
+            Button("OK", role: .cancel) { services.acknowledgeInboxFailures() }
+        }
         .alert(pendingDelete.map { "Apagar \"\($0.title)\"? O texto e o áudio serão removidos deste iPhone." } ?? "",
                isPresented: Binding(get: { pendingDelete != nil }, set: { if !$0 { pendingDelete = nil } })) {
             Button("Apagar", role: .destructive) {
