@@ -7,14 +7,9 @@ enum LocalStore {
     /// Nome do arquivo do SwiftData dentro do App Group.
     static let storeFileName = "LePraMim.store"
 
-    /// Pasta raiz do App Group para o identificador informado. Se o sistema não
-    /// devolver o container (ex.: target sem a capability), cai em
-    /// Application Support, para o app nunca ficar sem onde gravar.
+    /// Pasta raiz do App Group (ver `AppGroup.containerURL`).
     static func containerURL(groupIdentifier: String = AppGroup.identifier) -> URL {
-        if let url = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: groupIdentifier) {
-            return url
-        }
-        return URL.applicationSupportDirectory
+        AppGroup.containerURL(groupIdentifier: groupIdentifier)
     }
 
     /// Caminho do arquivo do SwiftData. O app e a extensão chegam ao mesmo
@@ -30,7 +25,7 @@ enum LocalStore {
 
     /// Pasta `Inbox/` onde a Share Extension grava o que recebe (R4).
     static func inboxFolderURL(groupIdentifier: String = AppGroup.identifier) -> URL {
-        containerURL(groupIdentifier: groupIdentifier).appending(path: "Inbox", directoryHint: .isDirectory)
+        AppGroup.inboxFolderURL(groupIdentifier: groupIdentifier)
     }
 
     /// Cria o `ModelContainer` com a `SchemaV1` e o plano de migração.
