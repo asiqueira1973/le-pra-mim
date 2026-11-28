@@ -244,9 +244,15 @@ struct PlayerView: View {
         }
     }
 
-    /// Voltar 15 s, tocar/pausar, avançar 15 s.
+    /// Voltar ao início, voltar 15 s, tocar/pausar, avançar 15 s. Um espaço
+    /// vazio à direita mantém o tocar/pausar no centro.
     private var controls: some View {
-        HStack(spacing: 48) {
+        HStack(spacing: 32) {
+            Button { player.seek(to: 0) } label: {
+                Image(systemName: "backward.end.fill").font(.title2)
+                    .frame(width: 44, height: 44)
+            }
+            .accessibilityLabel("Voltar ao início")
             Button { player.skip(by: -15) } label: {
                 Image(systemName: "gobackward.15").font(.title)
             }
@@ -259,6 +265,7 @@ struct PlayerView: View {
                 Image(systemName: "goforward.15").font(.title)
             }
             .accessibilityLabel("Avançar 15 segundos")
+            Color.clear.frame(width: 44, height: 44).accessibilityHidden(true)
         }
         .foregroundStyle(.white)
         .frame(minHeight: 64)

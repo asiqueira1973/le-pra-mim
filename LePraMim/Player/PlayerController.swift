@@ -61,7 +61,13 @@ final class PlayerController {
     var hasQueuedAudio: Bool { !player.items().isEmpty }
 
     /// Nenhum trecho pronto ainda: "Preparando o áudio…".
-    var isPreparing: Bool { snapshot?.generation != nil && !(timeline.chunks.first?.isReady ?? false) }
+    /// Também durante a troca de voz (R14): espera a voz nova.
+    var isPreparing: Bool {
+        isReplacing || (snapshot?.generation != nil && !(timeline.chunks.first?.isReady ?? false))
+    }
+
+    /// Troca de voz em andamento (R14).
+    var isReplacing: Bool { snapshot?.replacing ?? false }
 
     /// Índice da frase tocando agora (R20).
     var currentSentence: Int? { transcript.index(at: currentTime) }
@@ -88,15 +94,23 @@ final class PlayerController {
     func refresh() async {
         guard let itemID, let fresh = try? await store.playerSnapshot(itemID: itemID) else { return }
         let wasWaiting = isWaitingForChunk || (isPreparing && player.items().isEmpty)
+        let wasReplacing = isReplacing
+        let timelineIDsBefore = timeline.chunks.map(\.id)
         let queuedIDs = queuedIndices.compactMap { timeline.chunks.indices.contains($0) ? timeline.chunks[$0].id : nil }
         apply(fresh)
+        // Começou uma troca de voz (R14): a voz antiga para e o player espera a nova.
+        if fresh.replacing, !wasReplacing { pause() }
         // Trechos da fila sumiram (geração cancelada, C3, ou trocada, R14):
         // o áudio foi apagado — para e recomeça do que existe agora.
+        let oldIDs = Set(timelineIDsBefore)
         let freshIDs = Set(fresh.chunks.map(\.id))
-        if !queuedIDs.allSatisfy(freshIDs.contains) {
+        if !queuedIDs.allSatisfy(freshIDs.contains) || (wasReplacing && !fresh.replacing && oldIDs != freshIDs) {
             pause()
-            currentTime = min(currentTime, timeline.endTime)
+            // Voz nova pronta: começa do início com ela (R14).
+            let swapped = wasReplacing && !fresh.replacing
+            currentTime = swapped ? 0 : min(currentTime, timeline.endTime)
             rebuildQueue(at: currentTime)
+            if swapped { play() }
             return
         }
         appendReadyChunks()
@@ -108,7 +122,8 @@ final class PlayerController {
 
     /// Toca (ou continua). Sem trecho pronto, fica esperando.
     func play() {
-        guard snapshot != nil else { return }
+        // Durante a troca de voz não volta para a voz antiga (R14).
+        guard snapshot != nil, !isReplacing else { return }
         try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .spokenAudio)
         try? AVAudioSession.sharedInstance().setActive(true)
         if player.items().isEmpty {

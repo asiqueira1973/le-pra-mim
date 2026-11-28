@@ -36,9 +36,9 @@ enum GenerationMessages {
             + "Escolha outro em Ajustes > Voz > \(provedor.displayName)."
     }
 
-    /// G1 — progresso: "Gerando áudio — 4 de 12".
+    /// G1 — progresso: "Gerando áudio — parte 4 de 12".
     static func progresso(_ prontos: Int, de total: Int) -> String {
-        "Gerando áudio — \(prontos) de \(total)"
+        "Gerando áudio — parte \(prontos) de \(total)"
     }
 
     /// N1 — notificação de geração pausada.

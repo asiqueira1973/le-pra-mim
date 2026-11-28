@@ -242,10 +242,13 @@ struct PlayerSnapshot: Sendable, Equatable {
     /// Trecho recusado (E9), para "Ver trecho"/"Pular trecho".
     let failedChunk: (id: UUID, text: String)?
     let chunks: [TimelineChunk]
+    /// Há uma troca de voz em andamento (R14): o player espera a voz nova.
+    var replacing = false
 
     static func == (lhs: Self, rhs: Self) -> Bool {
         lhs.itemID == rhs.itemID && lhs.generation == rhs.generation && lhs.chunks == rhs.chunks
             && lhs.errorCode == rhs.errorCode && lhs.position == rhs.position && lhs.state == rhs.state
+            && lhs.replacing == rhs.replacing
     }
 }
 
@@ -264,7 +267,7 @@ extension GenerationStore {
             )
         }
         let failed = generation?.trechos.first { $0.status == .falhou }
-        return PlayerSnapshot(
+        var snapshot = PlayerSnapshot(
             itemID: item.id, title: item.titulo, source: item.dominio ?? item.nomeArquivo, urlOrigem: item.urlOrigem,
             cover: item.imagemCapa, origem: item.origem, idioma: item.idioma, createdAt: item.criadoEm,
             position: item.posicaoSegundos, state: item.estadoLeitura,
@@ -272,6 +275,21 @@ extension GenerationStore {
             errorCode: generation?.erroCodigo, errorMessage: generation?.erroMensagem,
             failedChunk: failed.map { ($0.id, $0.texto) }, chunks: chunks
         )
+        snapshot.replacing = try isBeingReplaced(itemID)
+        return snapshot
+    }
+
+    /// O item tem uma troca de voz ainda gerando ou na fila (R14). Troca
+    /// pausada por erro ou cancelada não conta: a voz antiga volta a tocar.
+    func isBeingReplaced(_ itemID: UUID) throws -> Bool {
+        for generationID in registry.pendingGenerations where registry.itemID(forGeneration: generationID) == itemID {
+            let descriptor = FetchDescriptor<GeracaoAudio>(predicate: #Predicate { $0.id == generationID })
+            if let generation = try modelContext.fetch(descriptor).first,
+               generation.item == nil, generation.status == .gerando || generation.status == .pendente {
+                return true
+            }
+        }
+        return false
     }
 }
 

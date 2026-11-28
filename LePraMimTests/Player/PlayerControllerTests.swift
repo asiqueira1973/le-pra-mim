@@ -113,4 +113,38 @@ final class PlayerControllerTests: XCTestCase {
         XCTAssertFalse(player.hasQueuedAudio)
         player.stop()
     }
+
+    /// R14 (revisada em 28/11/2026 após teste no aparelho): ao gerar de novo
+    /// com outra voz, a voz antiga para; o player mostra "Preparando o
+    /// áudio…" e começa do início com a voz nova quando o trecho 0 dela fica pronto.
+    func testRegeneratingWaitsForNewVoice() async throws {
+        let (env, itemID, chunks) = try await setUpGeneration()
+        try await makeReady(env, chunks[0])
+        let player = PlayerController(store: env.generations, library: env.library)
+        await player.load(itemID: itemID)
+        XCTAssertTrue(player.isPlaying)
+
+        let request = GenerationRequest(provedor: .vozIphone, modelo: nil, vozId: "outra", vozNome: "Outra",
+                                        custoEstimadoMin: nil, custoEstimadoMax: nil, creditosEstimados: nil)
+        let newID = try await env.generations.createReplacementGeneration(
+            itemID: itemID, request: request, chunks: Chunker.chunk("Primeira frase.\n\nSegunda frase.", limit: 16)
+        )
+        await player.refresh()
+        XCTAssertFalse(player.isPlaying, "a voz antiga não continua tocando")
+        XCTAssertTrue(player.isPreparing)
+        player.play()
+        XCTAssertFalse(player.isPlaying, "tocar não volta para a voz antiga")
+
+        try await env.generations.setGenerating(newID)
+        let newChunks = try ModelContext(env.container).fetch(FetchDescriptor<Trecho>())
+            .filter { $0.geracao?.id == newID }.sorted { $0.ordem < $1.ordem }
+        try await makeReady(env, newChunks[0].id)
+        await player.refresh()
+
+        XCTAssertEqual(player.snapshot?.generation?.id, newID)
+        XCTAssertFalse(player.isPreparing)
+        XCTAssertTrue(player.isPlaying, "começa sozinho com a voz nova")
+        XCTAssertEqual(player.currentTime, 0, accuracy: 0.01)
+        player.stop()
+    }
 }

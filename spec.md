@@ -472,7 +472,7 @@ Ordem de implementação: 8.0 → 8.11, depois 8.12 e 8.13 (acrescentados em 28/
 **Exceção:** cota estourada (429 repetido) → geração vai para `pausada`, notificação local "Geração pausada" (só se a pessoa autorizou notificações) → retoma ao tocar "Tentar de novo".
 
 ### 9.3 Trocar a voz de um item
-Menu de contexto → Gerar de novo com outra voz → escolhe voz → vê custo → Criar áudio → nova geração substitui a antiga quando o primeiro trecho estiver pronto (R14).
+Menu de contexto → Gerar de novo com outra voz → escolhe voz → vê custo → Criar áudio → o player para a voz antiga e começa do início com a nova quando o primeiro trecho dela estiver pronto (R14).
 
 ## 10. Inventário de telas
 
@@ -487,7 +487,7 @@ Menu de contexto → Gerar de novo com outra voz → escolhe voz → vê custo �
 | T7 | Editar texto | Editor de texto simples | Salvar, Cancelar | ItemBiblioteca | ItemBiblioteca |
 | T8 | Detalhes da importação | Método, URL, arquivo, caracteres, idioma, data | Abrir URL no Safari | ItemBiblioteca | — |
 | T9 | Custo estimado (detalhe) | Fórmula (R9), preços de referência e data, aviso de estimativa | — | TabelaPrecos | — |
-| T10 | Player (tela cheia) | Título, fonte, transcrição sincronizada, progresso, controles, volume, AirPlay, velocidade, status de geração | Tocar/pausar, ±15 s, arrastar, velocidade, pausar/retomar/cancelar geração, menu (…) | ItemBiblioteca, GeracaoAudio, Trecho | ItemBiblioteca (posição, estado), SessaoEscuta, GeracaoAudio |
+| T10 | Player (tela cheia) | Título, fonte, transcrição sincronizada, progresso, controles, volume, AirPlay, velocidade, status de geração | Voltar ao início (28/11/2026), tocar/pausar, ±15 s, arrastar, velocidade, pausar/retomar/cancelar geração, menu (…) | ItemBiblioteca, GeracaoAudio, Trecho | ItemBiblioteca (posição, estado), SessaoEscuta, GeracaoAudio |
 | T11 | Mini player | Capa, título, progresso, tocar/pausar | Abrir T10 | — | — |
 | T12 | Ajustes | Seções Voz, Biblioteca, Aparência, Reprodução, Sobre | Navegar | Preferências | Preferências |
 | T13 | Provedor (OpenAI / Gemini / ElevenLabs) | Status da chave, Obter chave, Modelo, Voz, Gerar amostra, Avançado, créditos (ElevenLabs) | Configurar/remover chave, escolher modelo/voz, amostra | Keychain, cache | Keychain, Preferências, RegistroGasto |
@@ -498,7 +498,7 @@ Menu de contexto → Gerar de novo com outra voz → escolhe voz → vê custo �
 | T18 | Armazenamento | Espaço ocupado, nº de itens com áudio | Remover todos os áudios | GeracaoAudio | GeracaoAudio, Trecho |
 | T19 | Arquivados | Lista de arquivados | Desarquivar, apagar | ItemBiblioteca | ItemBiblioteca |
 | T20 | Privacidade | Texto P-1 | — | — | — |
-| T21 | Sobre | Versão, link do repositório, créditos (Readability.js, ZIPFoundation) | Abrir links | — | — |
+| T21 | Sobre | Texto SO1 (o que o app faz e "traga sua própria voz de IA", 28/11/2026), versão, link do repositório, créditos (Readability.js, ZIPFoundation) | Abrir links | — | — |
 | T22 | Share Extension | "Salvo no Lê pra Mim" / erro | OK | — | Caixa de entrada do App Group |
 | T23 | Importar links (folha) | Quantidade de links, avisos de limite e de repetidos, progresso, resultado | Importar, Cancelar, OK | ItemBiblioteca (urlOrigem) | ItemBiblioteca |
 
@@ -519,7 +519,7 @@ Menu de contexto → Gerar de novo com outra voz → escolhe voz → vê custo �
 | R11 | Retomada | Ao abrir o app: trechos `gerando` voltam para `pendente`; gerações `gerando` retomam sozinhas; `pausada` só retoma por ação da pessoa | `GenerationStore.resumePending` |
 | R12 | Segundo plano | iOS 26+: ao tocar "Criar áudio", submete `BGContinuedProcessingTask` com título = título do item e progresso = trechos prontos / total. iOS 18–25: `beginBackgroundTask`; ao expirar, geração fica `gerando` e retoma por R11 | `Generation/BackgroundRunner` |
 | R13 | Estado de leitura | `em_andamento` ao passar de 10 s tocados; `concluido` ao chegar a 95% da duração ou ao fim; voltar ao início não desmarca `concluido` | `Player/PlaybackTracker` |
-| R14 | Regerar com outra voz | Cria nova geração; a antiga continua tocável até o trecho 0 da nova ficar pronto; então a antiga e seus arquivos são apagados e a posição volta a 0 | `GenerationStore` |
+| R14 | Regerar com outra voz | Cria nova geração; a antiga deixa de tocar na hora (o player mostra "Preparando o áudio…" e "Tocar" não volta para a voz antiga) e continua guardada até o trecho 0 da nova ficar pronto; então a antiga e seus arquivos são apagados, a posição volta a 0 e o player começa sozinho com a voz nova. Se a troca pausar por erro ou for cancelada, a voz antiga volta a tocar. *(revisada em 28/11/2026 após teste no aparelho: tocar a voz antiga enquanto a nova é gerada ficava estranho)* | `GenerationStore`, `PlayerController` |
 | R15 | Exportar áudio | Só com geração `concluida` e provedor ≠ `voz_iphone`; concatena trechos em um `.m4a` AAC 64 kbps no diretório temporário; nome `<titulo sanitizado>.m4a` (máx. 80 caracteres); apaga o temporário ao fechar a folha | `Export/AudioExporter` |
 | R16 | Catálogo de modelos e vozes | Vem da API do provedor; cache de 24 h por provedor em arquivo JSON no App Group. Gemini: modelos cujo nome contém `tts`; padrão = o mais recente "flash-lite" disponível, e na falta dele o mais recente "flash" (decisão de 27/11/2026: Flash-Lite é o feito para leitura em voz alta e custa menos). OpenAI: modelos aceitos pelo endpoint em uso (P1). ElevenLabs: modelos com `can_do_text_to_speech = true`; padrão `eleven_multilingual_v2`; vozes da conta. Voz padrão: Gemini `Kore`; OpenAI `marin`; ElevenLabs a primeira voz da conta | `Providers/*Catalog` |
 | R17 | Formato de saída | OpenAI: `aac`. ElevenLabs: `mp3_44100_128`. Gemini: PCM → `.m4a` AAC 64 kbps mono. Voz do iPhone: buffers `Float32` → `.m4a` AAC 64 kbps mono | Provedores |
@@ -615,6 +615,7 @@ Tom: direto, frases curtas, sem exclamações de marketing. Conteúdo final, nã
 | V1 | Biblioteca vazia | **Nada para ouvir ainda** / Toque em + para colar um link ou escolher um documento. Você também pode compartilhar uma página do Safari com o Lê pra Mim. |
 | V2 | Arquivados vazio | Nenhum item arquivado. |
 | A1 | Adicionar — campo | Cole um link |
+| SO1 | Sobre (T21), pedido de 28/11/2026 | O Lê pra Mim transforma artigos e documentos em áudio, para você ouvir quando não dá para ler: no trânsito, no transporte público, na academia, cozinhando. / **Traga sua própria voz de IA** / Em vez de uma assinatura, você usa a voz do iPhone de graça ou conecta a sua própria chave da OpenAI, do Google Gemini ou da ElevenLabs. Você escolhe a voz, paga direto ao provedor só o que usar, e o app não fica no meio. / Seus textos ficam no seu iPhone. A chave fica no Keychain e só é enviada ao provedor que você escolheu. Sem conta, sem servidor nosso, sem rastreamento. |
 | A1b | Adicionar — legendas dos botões (pedido de 28/11/2026, após teste no aparelho) | Documento · Colar |
 | A2 | Lendo a página | Lendo a página… |
 | S1 | Amostra de voz | Olá. Esta é a voz que vai ler seus artigos e documentos. |
@@ -622,7 +623,7 @@ Tom: direto, frases curtas, sem exclamações de marketing. Conteúdo final, nã
 | CU1 | Custo — voz do iPhone | Grátis |
 | CU2 | Custo — nota | Estimativa com preços de referência de <mês/ano>. A cobrança real é feita pelo provedor na sua conta. |
 | A-CUSTO | Texto longo | Este texto é longo e deve custar cerca de <faixa>. Quer criar o áudio mesmo assim? [Criar áudio] [Cancelar] |
-| G1 | Player gerando | Gerando áudio — <n> de <total> |
+| G1 | Player gerando | Gerando áudio — parte <n> de <total> *(“parte” acrescentado em 28/11/2026 a pedido do responsável de produto)* |
 | G2 | Player esperando trecho | Gerando o próximo trecho… |
 | C1 | Remover chave | Remover a chave da <provedor>? Os áudios já criados continuam no app. |
 | C2 | Apagar item | Apagar "<titulo>"? O texto e o áudio serão removidos deste iPhone. |

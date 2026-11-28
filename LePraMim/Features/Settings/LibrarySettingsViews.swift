@@ -137,7 +137,20 @@ struct PrivacyView: View {
     }
 }
 
-/// T21 — Sobre: versão, repositório e créditos de terceiros.
+/// Texto do "Sobre" (SO1, seção 15).
+enum AboutCopy {
+    static let whatItDoes = "O Lê pra Mim transforma artigos e documentos em áudio, para você ouvir "
+        + "quando não dá para ler: no trânsito, no transporte público, na academia, cozinhando."
+    static let bringYourOwnVoiceTitle = "Traga sua própria voz de IA"
+    static let bringYourOwnVoice = "Em vez de uma assinatura, você usa a voz do iPhone de graça ou conecta "
+        + "a sua própria chave da OpenAI, do Google Gemini ou da ElevenLabs. Você escolhe a voz, paga direto "
+        + "ao provedor só o que usar, e o app não fica no meio."
+    static let privacy = "Seus textos ficam no seu iPhone. A chave fica no Keychain e só é enviada ao "
+        + "provedor que você escolheu. Sem conta, sem servidor nosso, sem rastreamento."
+}
+
+/// T21 — Sobre: o que o app faz, "traga sua própria voz de IA", versão,
+/// repositório e créditos de terceiros.
 struct AboutView: View {
     /// Versão do Info.plist.
     private var version: String {
@@ -149,6 +162,15 @@ struct AboutView: View {
     /// Lista.
     var body: some View {
         List {
+            Section {
+                VStack(alignment: .leading, spacing: 12) {
+                    Text(AboutCopy.whatItDoes)
+                    Text(AboutCopy.bringYourOwnVoiceTitle).font(.headline)
+                    Text(AboutCopy.bringYourOwnVoice)
+                    Text(AboutCopy.privacy)
+                }
+                .padding(.vertical, 4)
+            }
             Section {
                 LabeledContent("Versão", value: version)
                 if let url = URL(string: "https://github.com/asiqueira1973/le-pra-mim") {

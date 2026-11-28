@@ -355,7 +355,7 @@ final class GenerationQueueTests: XCTestCase {
 
     /// Mensagens da geração batem com a seção 15.
     func testMessages() {
-        XCTAssertEqual(GenerationMessages.progresso(4, de: 12), "Gerando áudio — 4 de 12")
+        XCTAssertEqual(GenerationMessages.progresso(4, de: 12), "Gerando áudio — parte 4 de 12")
         XCTAssertEqual(GenerationMessages.notificacaoPausada("Dom Casmurro"), "Geração pausada: Dom Casmurro")
         XCTAssertEqual(GenerationMessages.outcome(for: .semConexao, provedor: .gemini).message,
                        "Sem conexão. Verifique a internet e tente de novo.")

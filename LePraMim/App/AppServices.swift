@@ -194,6 +194,8 @@ final class AppServices {
             await notifier.requestIfNeeded(totalChunks: info.total)
         }
         await queue.enqueue(generationID)
+        // Troca de voz do item aberto (R14): o player para a voz antiga já.
+        if player.itemID != nil { await player.refresh() }
     }
 
     /// Progresso da fila: atualiza o estado, o segundo plano (R12) e o player
