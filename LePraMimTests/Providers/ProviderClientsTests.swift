@@ -207,4 +207,51 @@ final class ProviderClientsTests: XCTestCase {
             XCTAssertEqual(error as? ProviderError, .chaveRecusada(.elevenlabs))
         }
     }
+
+    /// E13 (28/11/2026, visto no aparelho com contas novas): conta sem saldo
+    /// ou sem cota para voz não é "não respondeu" nem "chave recusada".
+    func testOutOfCreditMapsToE13() async throws {
+        let cases: [(Provedor, Int, String)] = [
+            (.openai, 429, #"{"error":{"message":"You exceeded your current quota.","#
+                + #""type":"insufficient_quota","code":"insufficient_quota"}}"#),
+            (.gemini, 429, #"{"error":{"code":429,"message":"Quota exceeded for metric: generate_requests, "#
+                + #"limit: 0, model: tts","status":"RESOURCE_EXHAUSTED"}}"#),
+            (.elevenlabs, 401, #"{"detail":{"status":"quota_exceeded","message":"This request exceeds your quota."}}"#)
+        ]
+        for (provedor, status, body) in cases {
+            let config = FakeURLProtocol.configuration { _ in .init(status: status, body: json(body)) }
+            let http = ProviderHTTP(provedor: provedor, host: "api.exemplo.test", configuration: config)
+            do {
+                _ = try await http.send(path: "/x", authHeader: "h", secret: testSecret)
+                XCTFail("Deveria falhar: \(provedor)")
+            } catch {
+                XCTAssertEqual(error as? ProviderError, .semSaldo(provedor), "\(provedor)")
+            }
+        }
+        XCTAssertEqual(ProviderError.semSaldo(.openai).message(provedor: .openai),
+                       "Sua conta na OpenAI está sem saldo ou sem cota para gerar voz. "
+                           + "Confira o faturamento na sua conta.")
+    }
+
+    /// 429 comum (limite por minuto) continua sendo limite, com nova tentativa (R8).
+    func testRateLimitStaysRetryable() async throws {
+        let body = #"{"error":{"code":429,"message":"Quota exceeded for metric: requests_per_minute, limit: 10","#
+            + #""status":"RESOURCE_EXHAUSTED"}}"#
+        let config = FakeURLProtocol.configuration { _ in .init(status: 429, body: json(body)) }
+        let http = ProviderHTTP(provedor: .gemini, host: "api.exemplo.test", configuration: config)
+        do {
+            _ = try await http.send(path: "/x", authHeader: "h", secret: testSecret)
+            XCTFail("Deveria falhar")
+        } catch {
+            XCTAssertEqual(error as? ProviderError, .limite(retryAfter: nil))
+        }
+    }
+
+    /// Sem saldo na geração: pausa (nada se perde) com a E13 e não repete.
+    func testOutOfCreditPausesGeneration() {
+        let outcome = GenerationMessages.outcome(for: .semSaldo(.gemini), provedor: .gemini)
+        XCTAssertTrue(outcome.pause)
+        XCTAssertEqual(outcome.code, "sem_saldo")
+        XCTAssertFalse(RetryPolicy.isRetryable(ProviderError.semSaldo(.gemini)))
+    }
 }

@@ -4,6 +4,9 @@ import Foundation
 enum ProviderError: Error, Equatable, Sendable {
     /// 401/403: chave recusada (E7). Interrompe tudo, sem novas tentativas (R8).
     case chaveRecusada(Provedor)
+    /// Conta sem saldo ou sem cota para voz (E13): OpenAI `insufficient_quota`,
+    /// Gemini cota zero, ElevenLabs `quota_exceeded`. Não repete (R8).
+    case semSaldo(Provedor)
     /// 429: limite do provedor; `retryAfter` em segundos, se veio (R8).
     case limite(retryAfter: Double?)
     /// 5xx, timeout ou resposta sem áudio (R8).
@@ -25,6 +28,8 @@ enum ProviderError: Error, Equatable, Sendable {
         switch self {
         case .chaveRecusada(let rejected):
             "A chave da \(rejected.displayName) foi recusada. Confira a chave em Ajustes > Voz > \(rejected.displayName)."
+        case .semSaldo(let account):
+            "Sua conta na \(account.displayName) está sem saldo ou sem cota para gerar voz. Confira o faturamento na sua conta."
         case .semConexao:
             ImportError.semConexao.message
         case .limite, .instavel, .textoRecusado, .respostaInvalida, .modeloIndisponivel:
@@ -66,7 +71,7 @@ struct ProviderHTTP: Sendable {
               authPrefix: String = "", body: Data? = nil) async throws -> (Data, HTTPURLResponse) {
         let (data, http) = try await sendUnchecked(method, path: path, authHeader: authHeader, secret: secret,
                                                    authPrefix: authPrefix, body: body)
-        if let error = Self.error(for: http, provedor: provedor) { throw error }
+        if let error = Self.error(for: http, body: data, provedor: provedor) { throw error }
         return (data, http)
     }
 
@@ -103,16 +108,30 @@ struct ProviderHTTP: Sendable {
     /// Converte o status HTTP no erro da R8 (nulo para 2xx): 401/403 → E7,
     /// 429 → limite com `Retry-After`, 400 → texto recusado (E9), 404 →
     /// modelo indisponível (RK2), 5xx → instável; o resto, resposta inválida.
-    static func error(for response: HTTPURLResponse, provedor: Provedor) -> ProviderError? {
+    /// O corpo distingue "sem saldo" (E13) de limite e de chave recusada.
+    static func error(for response: HTTPURLResponse, body: Data = Data(), provedor: Provedor) -> ProviderError? {
         switch response.statusCode {
         case 200..<300: nil
-        case 401, 403: .chaveRecusada(provedor)
-        case 429: .limite(retryAfter: retryAfter(response))
+        case 401, 403:
+            if isOutOfCredit(body) { .semSaldo(provedor) } else { .chaveRecusada(provedor) }
+        case 402: .semSaldo(provedor)
+        case 429:
+            if isOutOfCredit(body) { .semSaldo(provedor) } else { .limite(retryAfter: retryAfter(response)) }
         case 400: .textoRecusado
         case 404: .modeloIndisponivel
         case 500..<600: .instavel
         default: .respostaInvalida
         }
+    }
+
+    /// A resposta diz que a conta está sem saldo ou sem cota (E13), e não só
+    /// que passou do limite por minuto.
+    static func isOutOfCredit(_ body: Data) -> Bool {
+        guard let text = String(bytes: body, encoding: .utf8)?.lowercased() else { return false }
+        if text.contains("insufficient_quota") || text.contains("quota_exceeded") { return true }
+        // Gemini: cota do plano igual a zero ("limit: 0" ou "quotaValue": "0").
+        return text.range(of: #"limit:\s*0\b"#, options: .regularExpression) != nil
+            || text.range(of: #""quotavalue"\s*:\s*"0""#, options: .regularExpression) != nil
     }
 
     /// Erro de transporte: sem internet → E1; timeout e demais → instável (R8).

@@ -640,6 +640,7 @@ Tom: direto, frases curtas, sem exclamações de marketing. Conteúdo final, nã
 | E10 | Provedor fora do ar (fora da geração: Ajustes, amostra) | A <provedor> não respondeu. Tente de novo em instantes. *(acrescentado e aprovado em 27/11/2026, épico 8.5)* |
 | E11 | Modelo indisponível (RK2, 404 na geração) | O modelo escolhido não está mais disponível na <provedor>. Escolha outro em Ajustes > Voz > <provedor>. *(acrescentado em 28/11/2026 no épico 8.7; aprovado em 28/11/2026)* |
 | E12 | Exportação falhou | Não foi possível exportar o áudio. Tente de novo. *(28/11/2026, texto escolhido pelo agente a pedido do responsável de produto)* |
+| E13 | Conta sem saldo ou sem cota (OpenAI `insufficient_quota`, Gemini cota zero, ElevenLabs `quota_exceeded`; Ajustes, amostra e geração, que pausa sem repetir) | Sua conta na <provedor> está sem saldo ou sem cota para gerar voz. Confira o faturamento na sua conta. *(28/11/2026, aprovado pelo responsável de produto após teste no aparelho)* |
 | B1 | Importar links — quantidade | <n> links encontrados (1 link encontrado) |
 | B2 | Importar links — limite | Só os primeiros 20 serão importados. |
 | B3 | Importar links — repetidos | <m> já estão na biblioteca e serão pulados. (1 já está na biblioteca e será pulado.) |

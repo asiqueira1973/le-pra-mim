@@ -57,7 +57,7 @@ struct ElevenLabsClient: Sendable {
         let (data, response) = try await http.sendUnchecked(path: "/v1/user/subscription",
                                                             authHeader: Self.authHeader, secret: secret)
         if response.statusCode == 401, Self.isMissingPermission(data) { return nil }
-        if let error = ProviderHTTP.error(for: response, provedor: .elevenlabs) { throw error }
+        if let error = ProviderHTTP.error(for: response, body: data, provedor: .elevenlabs) { throw error }
         return try Self.decodeCredits(data)
     }
 

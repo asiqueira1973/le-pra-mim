@@ -7,6 +7,7 @@ enum GenerationErrorCode {
     static let textoRecusado = "texto_recusado"
     static let semConexao = "sem_conexao"
     static let modeloIndisponivel = "modelo_indisponivel"
+    static let semSaldo = "sem_saldo"
     /// Trecho pulado pela pessoa (E9 "Pular trecho"): fica cinza na transcrição.
     static let pulado = "pulado"
 }
@@ -57,6 +58,9 @@ enum GenerationMessages {
             (true, GenerationErrorCode.semConexao, ImportError.semConexao.message)
         case .modeloIndisponivel:
             (true, GenerationErrorCode.modeloIndisponivel, modeloIndisponivel(provedor))
+        case .semSaldo:
+            // Pausa: com saldo de volta, "Retomar" segue de onde parou (E13).
+            (true, GenerationErrorCode.semSaldo, error.message(provedor: provedor))
         case .limite, .instavel, .respostaInvalida:
             (true, GenerationErrorCode.tentativasEsgotadas, tentativasEsgotadas(provedor))
         }

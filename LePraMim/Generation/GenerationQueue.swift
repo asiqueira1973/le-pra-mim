@@ -232,6 +232,7 @@ actor GenerationQueue {
                 try? await store.returnChunkToPending(chunk)
             }
             if case .chaveRecusada = error { return false }
+            if case .semSaldo = error { return false }
             return true
         case .cancelled(let chunk):
             try? await store.returnChunkToPending(chunk)
