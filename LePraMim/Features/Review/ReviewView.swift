@@ -35,7 +35,7 @@ struct ReviewView: View {
                     Button { showVoicePicker = true } label: {
                         SheetRowLabel(title: "Voz", value: model.voice.displayText)
                     }
-                    .foregroundStyle(.primary)
+                    .foregroundStyle(Color.primary)
                     NavigationLink {
                         CostDetailView(model: model)
                     } label: {

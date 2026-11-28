@@ -24,11 +24,12 @@ struct LePraMimApp: App {
 }
 
 /// Tela raiz provisória (épico 8.0). Será trocada pela Biblioteca no 8.9.
-/// Em DEBUG, `-demoScreen review` abre a T5 com o conteúdo de demonstração,
+/// Em DEBUG, `-demoScreen review` abre a T5 e `-demoScreen iphoneVoices` a T16, com o conteúdo de demonstração,
 /// para conferir a tela no simulador (seção 22.1).
 struct RootView: View {
     @Environment(AppServices.self) private var services
     @State private var demoReview: ReviewModel?
+    @State private var demoIphoneVoices = false
 
     /// Mostra o nome do app e, no modo de demonstração, a folha pedida.
     var body: some View {
@@ -41,9 +42,16 @@ struct RootView: View {
                 demoReview = nil
             }
         }
+        .sheet(isPresented: $demoIphoneVoices) {
+            NavigationStack { IphoneVoicesView() }
+        }
         .task {
             #if DEBUG
-            if DemoScreen.requested == "review" { demoReview = ReviewModel(document: DemoContent.domCasmurro) }
+            switch DemoScreen.requested {
+            case "review": demoReview = ReviewModel(document: DemoContent.domCasmurro)
+            case "iphoneVoices": demoIphoneVoices = true
+            default: break
+            }
             #endif
         }
     }
