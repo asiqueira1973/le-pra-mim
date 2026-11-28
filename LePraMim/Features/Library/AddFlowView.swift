@@ -155,10 +155,11 @@ struct AddFlowView: View {
         guard ["txt", "csv", "text"].contains(url.pathExtension.lowercased()) else { return nil }
         let accessing = url.startAccessingSecurityScopedResource()
         defer { if accessing { url.stopAccessingSecurityScopedResource() } }
+        let isCSV = url.pathExtension.lowercased() == "csv"
         guard let data = try? Data(contentsOf: url), let text = try? PlainExtractor.decode(data),
-              LinkListParser.isLinkList(text) else { return nil }
+              LinkListParser.isLinkList(text, isCSV: isCSV) else { return nil }
         let existing = (try? services.library.existingSourceURLs()) ?? []
-        return LinkListParser.parse(text, existing: existing)
+        return LinkListParser.parse(text, existing: existing, isCSV: isCSV)
     }
 
     /// Documento escolhido no Arquivos: lista de links (R24) abre a T23;

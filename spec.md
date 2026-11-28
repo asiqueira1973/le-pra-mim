@@ -529,7 +529,7 @@ Menu de contexto → Gerar de novo com outra voz → escolhe voz → vê custo �
 | R21 | Pular | ±15 s; atravessa limites de trecho | `Player` |
 | R22 | Idioma | Detectado com `NLLanguageRecognizer` sobre os primeiros 2.000 caracteres; confiança < 0,6 → nulo, trata como pt-BR | `Import/LanguageDetector` |
 | R23 | Link no Compartilhar | A extensão aceita URL, página do Safari e texto; de texto, usa o primeiro link `http(s)` (detector de links do sistema), sem pontuação final; R1 se aplica no processamento | `Shared/SharedLinkExtractor` |
-| R24 | Lista de links | Arquivo `.txt`/`.csv` é lista de links quando todas as linhas não vazias são um link (aceita vírgula ou ponto e vírgula depois do link, para `.csv`). Até 20 links por arquivo (os primeiros); repetidos depois da R1 contam uma vez; links já na biblioteca (mesmo `urlOrigem`) são pulados. Um link por vez; item salvo mesmo com texto curto (E3, como no Compartilhar); falha conta e segue | `Import/LinkListParser`, `Import/BatchImporter` |
+| R24 | Lista de links | Arquivo `.txt`/`.csv` é lista de links quando todas as linhas não vazias são um link (em `.txt`, a linha inteira; em `.csv`, a primeira coluna, respeitando aspas, com uma linha de cabeçalho aceita). Até 20 links novos por arquivo (os primeiros do arquivo, depois de pular os que já estão na biblioteca); repetidos depois da R1 contam uma vez; links já na biblioteca (mesmo `urlOrigem`) são pulados. Um link por vez; item salvo mesmo com texto curto (E3, como no Compartilhar); falha conta e segue | `Import/LinkListParser`, `Import/BatchImporter` |
 
 O que **não** é automático: o app nunca troca de provedor sozinho quando um falha; nunca gera áudio sem a pessoa tocar em "Criar áudio"; nunca apaga áudio por falta de espaço.
 
@@ -644,7 +644,7 @@ Tom: direto, frases curtas, sem exclamações de marketing. Conteúdo final, nã
 | B3 | Importar links — repetidos | <m> já estão na biblioteca e serão pulados. (1 já está na biblioteca e será pulado.) |
 | B4 | Importar links — botão | Importar |
 | B5 | Importar links — progresso | Importando <i> de <n>… |
-| B6 | Importar links — resultado | <k> itens importados. <f> links não abriram. (1 item importado. 1 link não abriu.) |
+| B6 | Importar links — resultado | <k> itens importados. <f> links não abriram. (1 item importado. 1 link não abriu.) — a segunda frase só aparece quando há falha |
 | N1 | Notificação | Geração pausada: <titulo> |
 | SH1 | Share — sucesso | Salvo no Lê pra Mim |
 | SH2 | Share — erro | Não foi possível salvar. Abra o Lê pra Mim e cole o link. |

@@ -14,3 +14,4 @@ Aprovado em 28/11/2026 (pedido do responsável de produto, limite de 20 links po
 - `.csv` entrou nos tipos do seletor só para listas; CSV que não é lista mostra E6.
 - Links já na biblioteca são comparados pelo `urlOrigem` limpo (R1), incluindo arquivados.
 - Atalho de desenvolvimento `-demoScreen batch` (só DEBUG) para conferir a T23.
+- Após o verificador (testes que reproduzem no commit `0e31d29` — falham na compilação, porque a correção muda a assinatura do parser —, correção em modo de correção): em `.txt` a linha inteira é o link (vírgula e ponto e vírgula do endereço ficam); em `.csv` a primeira coluna respeita aspas; cabeçalho só em `.csv`. Spec R24 e B6 detalhados (limite sobre os links novos; segunda frase do B6 só com falha).

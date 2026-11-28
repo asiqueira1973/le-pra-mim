@@ -18,22 +18,23 @@ enum LinkListParser {
     static let limit = 20
 
     /// Diz se o texto é uma lista de links: todas as linhas não vazias são um
-    /// link `http(s)` (em CSV, a primeira coluna; uma linha de cabeçalho no
-    /// topo é aceita).
-    static func isLinkList(_ text: String) -> Bool {
+    /// link `http(s)`. Em `.csv`, vale a primeira coluna e uma linha de
+    /// cabeçalho no topo é aceita; em `.txt`, a linha inteira.
+    static func isLinkList(_ text: String, isCSV: Bool) -> Bool {
         let lines = nonEmptyLines(text)
         guard !lines.isEmpty else { return false }
-        let body = lines.count > 1 && link(in: lines[0]) == nil ? Array(lines.dropFirst()) : lines
-        return !body.isEmpty && body.allSatisfy { link(in: $0) != nil }
+        let hasHeader = isCSV && lines.count > 1 && link(in: lines[0], isCSV: true) == nil
+        let body = hasHeader ? Array(lines.dropFirst()) : lines
+        return !body.isEmpty && body.allSatisfy { link(in: $0, isCSV: isCSV) != nil }
     }
 
     /// Lê a lista: limpa cada link (R1), tira repetidos, pula os que já estão
     /// na biblioteca (`urlOrigem`) e fica com os primeiros 20 novos.
-    static func parse(_ text: String, existing: Set<String>) -> LinkList {
+    static func parse(_ text: String, existing: Set<String>, isCSV: Bool) -> LinkList {
         var seen = Set<String>()
         var unique: [URL] = []
         for line in nonEmptyLines(text) {
-            guard let url = link(in: line) else { continue }
+            guard let url = link(in: line, isCSV: isCSV) else { continue }
             let clean = URLCleaner.clean(url)
             if seen.insert(clean.absoluteString).inserted { unique.append(clean) }
         }
@@ -42,15 +43,26 @@ enum LinkListParser {
                         alreadyInLibrary: unique.count - new.count, truncated: new.count > limit)
     }
 
-    /// Link `http(s)` da linha: a linha inteira, ou a primeira coluna de um
-    /// CSV (separada por vírgula ou ponto e vírgula, com ou sem aspas).
-    static func link(in line: String) -> URL? {
-        let cell = line.split(whereSeparator: { $0 == "," || $0 == ";" }).first.map(String.init) ?? line
-        let candidate = cell.trimmingCharacters(in: .whitespaces).trimmingCharacters(in: CharacterSet(charactersIn: "\"'"))
+    /// Link `http(s)` da linha: em `.txt`, a linha inteira (vírgula e ponto e
+    /// vírgula fazem parte do endereço); em `.csv`, a primeira coluna — entre
+    /// aspas, tudo até a aspa que fecha; sem aspas, até a primeira `,` ou `;`.
+    static func link(in line: String, isCSV: Bool) -> URL? {
+        let candidate = isCSV ? firstCSVCell(line) : line.trimmingCharacters(in: .whitespaces)
         guard !candidate.contains(" "), let url = URL(string: candidate),
               let scheme = url.scheme?.lowercased(), scheme == "http" || scheme == "https",
               let host = url.host(), host.contains(".") else { return nil }
         return url
+    }
+
+    /// Primeira coluna de uma linha CSV, respeitando aspas.
+    private static func firstCSVCell(_ line: String) -> String {
+        let trimmed = line.trimmingCharacters(in: .whitespaces)
+        if let quote = trimmed.first, quote == "\"" || quote == "'" {
+            let rest = trimmed.dropFirst()
+            return String(rest.prefix { $0 != quote })
+        }
+        let cell = trimmed.split(whereSeparator: { $0 == "," || $0 == ";" }).first.map(String.init) ?? trimmed
+        return cell.trimmingCharacters(in: .whitespaces)
     }
 
     /// Linhas com conteúdo, sem espaços nas pontas (aceita fim de linha do Windows).

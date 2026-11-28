@@ -78,7 +78,7 @@ struct RootView: View {
                 case "player": await startDemoPlayback()
                 case "batch":
                     let text = (1...24).map { "https://exemplo.com.br/artigo-\($0)" }.joined(separator: "\n")
-                    demoBatch = LinkListParser.parse(text, existing: ["https://exemplo.com.br/artigo-3"])
+                    demoBatch = LinkListParser.parse(text, existing: ["https://exemplo.com.br/artigo-3"], isCSV: false)
                 default: break
                 }
                 #endif
