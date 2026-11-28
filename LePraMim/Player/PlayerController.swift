@@ -1,0 +1,273 @@
+@preconcurrency import AVFoundation
+import Foundation
+
+/// Player do item (`Player/PlayerController`, épico 8.8): `AVQueuePlayer`
+/// sobre os arquivos dos trechos prontos, em ordem, com a linha do tempo
+/// global (R21), a transcrição (R20) e o acompanhamento da escuta (R13).
+/// Toca enquanto a geração ainda acontece: começa no trecho 0 e, se o
+/// seguinte não estiver pronto, espera e continua sozinho.
+@MainActor
+@Observable
+final class PlayerController {
+    /// Velocidades permitidas (critério 8.8).
+    static let rates: [Double] = [0.75, 1, 1.25, 1.5, 1.75, 2]
+    /// Intervalo do relógio do player.
+    private static let tick = 0.5
+
+    private(set) var snapshot: PlayerSnapshot?
+    private(set) var timeline = PlaybackTimeline(chunks: [], isComplete: false, totalCharacters: 0)
+    private(set) var transcript = TranscriptTimeline(timeline: PlaybackTimeline(chunks: [], isComplete: false, totalCharacters: 0))
+    /// Instante global tocando agora.
+    private(set) var currentTime = 0.0
+    private(set) var isPlaying = false
+    /// Esperando o próximo trecho ficar pronto (G2).
+    private(set) var isWaitingForChunk = false
+    private(set) var rate = 1.0
+
+    private let store: GenerationStore
+    private let library: LibraryRepository
+    private let player = AVQueuePlayer()
+    private let nowPlaying = NowPlayingBridge()
+    private var tracker = PlaybackTracker(state: .naoOuvido)
+    /// Índice do trecho que está tocando e índices já colocados na fila do AVQueuePlayer.
+    private var currentIndex = 0
+    private var queuedIndices: [Int] = []
+    private var timeObserver: Any?
+    private var observers: [NSObjectProtocol] = []
+
+    /// Cria o player com o store (leitura dos trechos) e o repositório (grava
+    /// posição, estado e tempo ouvido).
+    init(store: GenerationStore, library: LibraryRepository) {
+        self.store = store
+        self.library = library
+        player.automaticallyWaitsToMinimizeStalling = false
+        installObservers()
+        nowPlaying.install(.init(
+            play: { [weak self] in self?.play() },
+            pause: { [weak self] in self?.pause() },
+            skip: { [weak self] in self?.skip(by: $0) },
+            seek: { [weak self] in self?.seek(to: $0) }
+        ))
+    }
+
+    /// Item carregado.
+    var itemID: UUID? { snapshot?.itemID }
+
+    /// Nenhum trecho pronto ainda: "Preparando o áudio…".
+    var isPreparing: Bool { snapshot?.generation != nil && !(timeline.chunks.first?.isReady ?? false) }
+
+    /// Índice da frase tocando agora (R20).
+    var currentSentence: Int? { transcript.index(at: currentTime) }
+
+    /// Abre o item: lê os trechos, volta à posição salva (critério 8.8) e,
+    /// se `autoplay`, começa a tocar assim que o trecho estiver pronto.
+    func load(itemID: UUID, autoplay: Bool = true) async {
+        if snapshot?.itemID != itemID {
+            pause()
+            player.removeAllItems()
+            queuedIndices = []
+            snapshot = nil
+        }
+        guard let fresh = try? await store.playerSnapshot(itemID: itemID) else { return }
+        apply(fresh)
+        tracker = PlaybackTracker(state: fresh.state)
+        currentTime = min(fresh.position, timeline.endTime)
+        rebuildQueue(at: currentTime)
+        if autoplay { play() }
+    }
+
+    /// A geração avançou (aviso da fila): relê os trechos e, se estava
+    /// esperando o próximo, continua sozinho (critério 8.8).
+    func refresh() async {
+        guard let itemID, let fresh = try? await store.playerSnapshot(itemID: itemID) else { return }
+        let wasWaiting = isWaitingForChunk || (isPreparing && player.items().isEmpty)
+        apply(fresh)
+        appendReadyChunks()
+        if wasWaiting, !player.items().isEmpty {
+            isWaitingForChunk = false
+            play()
+        }
+    }
+
+    /// Toca (ou continua). Sem trecho pronto, fica esperando.
+    func play() {
+        guard snapshot != nil else { return }
+        try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .spokenAudio)
+        try? AVAudioSession.sharedInstance().setActive(true)
+        if player.items().isEmpty {
+            isWaitingForChunk = !timeline.isComplete
+            isPlaying = !timeline.isComplete
+            return
+        }
+        player.playImmediately(atRate: Float(rate))
+        isPlaying = true
+        updateNowPlaying()
+    }
+
+    /// Pausa e salva a posição (critério 8.8).
+    func pause() {
+        player.pause()
+        let wasPlaying = isPlaying
+        isPlaying = false
+        isWaitingForChunk = false
+        if wasPlaying { savePosition(state: nil) }
+        updateNowPlaying()
+    }
+
+    /// Alterna tocar/pausar.
+    func togglePlayPause() {
+        if isPlaying { pause() } else { play() }
+    }
+
+    /// ±15 s atravessando trechos (R21).
+    func skip(by delta: Double) {
+        seek(to: timeline.skip(from: currentTime, by: delta))
+    }
+
+    /// Vai para o instante global (barra de progresso, toque numa frase, tela de bloqueio).
+    func seek(to time: Double) {
+        let target = min(max(0, time), timeline.endTime)
+        currentTime = target
+        let resume = isPlaying
+        rebuildQueue(at: target)
+        if resume { play() }
+        savePosition(state: nil)
+        updateNowPlaying()
+    }
+
+    /// Tocar numa frase leva ao início dela (R20).
+    func seek(toSentence index: Int) {
+        guard transcript.sentences.indices.contains(index) else { return }
+        seek(to: transcript.sentences[index].start)
+    }
+
+    /// Troca a velocidade sem alterar o tom (`.timeDomain`, critério 8.8).
+    func setRate(_ newRate: Double) {
+        rate = newRate
+        player.defaultRate = Float(newRate)
+        if isPlaying { player.rate = Float(newRate) }
+        updateNowPlaying()
+    }
+
+    /// Fecha o player (troca de item): salva e limpa a tela de bloqueio.
+    func stop() {
+        pause()
+        player.removeAllItems()
+        queuedIndices = []
+        snapshot = nil
+        nowPlaying.clear()
+    }
+
+    // MARK: - Interno
+
+    /// Aplica um retrato novo: linha do tempo e transcrição.
+    private func apply(_ fresh: PlayerSnapshot) {
+        snapshot = fresh
+        let complete = fresh.generation?.status == .concluida
+        let newTimeline = PlaybackTimeline(chunks: fresh.chunks, isComplete: complete, totalCharacters: fresh.totalCharacters)
+        if newTimeline != timeline {
+            timeline = newTimeline
+            transcript = TranscriptTimeline(timeline: newTimeline)
+        }
+    }
+
+    /// Refaz a fila do `AVQueuePlayer` a partir do instante global: trecho
+    /// atual (no deslocamento) e os seguintes já prontos, em ordem.
+    private func rebuildQueue(at time: Double) {
+        player.removeAllItems()
+        queuedIndices = []
+        guard !timeline.chunks.isEmpty else { return }
+        let (index, offset) = timeline.locate(time)
+        currentIndex = index
+        guard timeline.chunks[index].isReady else { return }
+        enqueueChunks(from: index)
+        player.items().first?.seek(to: CMTime(seconds: offset, preferredTimescale: 600), completionHandler: nil)
+    }
+
+    /// Acrescenta à fila os trechos prontos e consecutivos a partir de `start`.
+    private func enqueueChunks(from start: Int) {
+        var index = start
+        while index < timeline.chunks.count, let url = timeline.chunks[index].fileURL, timeline.chunks[index].isReady {
+            let item = AVPlayerItem(url: url)
+            item.audioTimePitchAlgorithm = .timeDomain
+            player.insert(item, after: nil)
+            queuedIndices.append(index)
+            index += 1
+        }
+    }
+
+    /// Depois de um trecho novo ficar pronto, acrescenta os que continuam a fila.
+    private func appendReadyChunks() {
+        let next = (queuedIndices.last.map { $0 + 1 }) ?? currentIndex
+        enqueueChunks(from: next)
+    }
+
+    /// Relógio: atualiza o instante global, aplica a R13 e salva a cada 5 s.
+    private func handleTick() {
+        guard isPlaying, let current = player.currentItem, let position = queuedIndices.first else { return }
+        currentIndex = position
+        currentTime = timeline.start(ofChunkAt: position) + current.currentTime().seconds
+        let update = tracker.advance(by: Self.tick, position: currentTime, duration: timeline.displayDuration)
+        record(update)
+        updateNowPlaying()
+    }
+
+    /// Um trecho terminou: avança; sem o próximo pronto, espera (G2) ou, se
+    /// a geração acabou, conclui (R13).
+    private func handleItemEnd() {
+        guard !queuedIndices.isEmpty else { return }
+        let finished = queuedIndices.removeFirst()
+        currentIndex = finished + 1
+        currentTime = timeline.start(ofChunkAt: min(currentIndex, timeline.chunks.count))
+        guard queuedIndices.isEmpty else { return }
+        if currentIndex >= timeline.chunks.count, timeline.isComplete {
+            isPlaying = false
+            if let state = tracker.reachedEnd() { savePosition(state: state) } else { savePosition(state: nil) }
+        } else {
+            isWaitingForChunk = true
+        }
+    }
+
+    /// Grava o que o acompanhamento pediu (estado, posição, tempo ouvido).
+    private func record(_ update: TrackerUpdate) {
+        guard let itemID, let item = try? library.item(id: itemID) else { return }
+        if update.listened > 0 { try? library.addListening(item, seconds: update.listened) }
+        if update.savePosition || update.state != nil {
+            try? library.updatePlayback(item, position: currentTime, state: update.state)
+        }
+    }
+
+    /// Salva a posição (e o estado, se mudou).
+    private func savePosition(state: EstadoLeitura?) {
+        guard let itemID, let item = try? library.item(id: itemID) else { return }
+        try? library.updatePlayback(item, position: currentTime, state: state)
+    }
+
+    /// Atualiza a tela de bloqueio.
+    private func updateNowPlaying() {
+        guard let snapshot else { return }
+        nowPlaying.update(snapshot, duration: timeline.displayDuration, elapsed: currentTime, rate: isPlaying ? rate : 0)
+    }
+
+    /// Relógio, fim de trecho e interrupções (ligação: pausa e não retoma
+    /// sozinho, critério 8.8).
+    private func installObservers() {
+        timeObserver = player.addPeriodicTimeObserver(forInterval: CMTime(seconds: Self.tick, preferredTimescale: 600),
+                                                      queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.handleTick() }
+        }
+        let center = NotificationCenter.default
+        observers.append(center.addObserver(forName: AVPlayerItem.didPlayToEndTimeNotification, object: nil,
+                                            queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.handleItemEnd() }
+        })
+        observers.append(center.addObserver(forName: AVAudioSession.interruptionNotification, object: nil,
+                                            queue: .main) { [weak self] note in
+            let began = (note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt) == AVAudioSession.InterruptionType.began.rawValue
+            MainActor.assumeIsolated {
+                // Começo da interrupção: pausa. Fim: não retoma sozinho.
+                if began { self?.pause() }
+            }
+        })
+    }
+}

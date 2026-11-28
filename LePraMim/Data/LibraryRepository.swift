@@ -52,6 +52,35 @@ final class LibraryRepository {
         try context.save()
     }
 
+    /// Grava a posição de escuta e, se mudou, o estado de leitura (R13).
+    /// Também carimba `ultimaEscutaEm`.
+    func updatePlayback(_ item: ItemBiblioteca, position: Double, state: EstadoLeitura?) throws {
+        item.posicaoSegundos = max(0, position)
+        if let state { item.estadoLeitura = state }
+        item.ultimaEscutaEm = clock.now
+        try context.save()
+    }
+
+    /// Soma segundos realmente ouvidos na `SessaoEscuta` do item no dia
+    /// (meia-noite local), criando a sessão se for a primeira do dia (T17).
+    func addListening(_ item: ItemBiblioteca, seconds: Double, calendar: Calendar = .current) throws {
+        guard seconds > 0 else { return }
+        let day = PlaybackTracker.day(of: clock.now, calendar: calendar)
+        if let session = item.sessoes.first(where: { $0.dia == day }) {
+            session.segundosOuvidos += seconds
+        } else {
+            let session = SessaoEscuta(item: item, dia: day, agora: clock.now)
+            session.segundosOuvidos = seconds
+            context.insert(session)
+        }
+        try context.save()
+    }
+
+    /// Busca um item pelo id.
+    func item(id: UUID) throws -> ItemBiblioteca? {
+        try context.fetch(FetchDescriptor<ItemBiblioteca>(predicate: #Predicate { $0.id == id })).first
+    }
+
     /// Itens não arquivados, do mais novo para o mais antigo (critério 8.9).
     func activeItems() throws -> [ItemBiblioteca] {
         let descriptor = FetchDescriptor<ItemBiblioteca>(

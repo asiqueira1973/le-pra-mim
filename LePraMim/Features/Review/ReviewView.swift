@@ -11,12 +11,12 @@ struct ReviewView: View {
     var enqueue: ((UUID) async -> Void)?
     /// Chamado ao fechar: com o id do item salvo, ou nulo se cancelou.
     let onFinish: (UUID?) -> Void
+    /// "Criar áudio" concluído: abre o player do item (T10, "Preparando").
+    var onAudioCreated: ((UUID) -> Void)?
 
     @State private var showVoicePicker = false
     @State private var showLongTextWarning = false
-    @State private var preparing = false
     @State private var errorMessage: String?
-    @State private var createdItem: UUID?
 
     /// Lista agrupada com as linhas da T5 e o botão "Criar áudio" no rodapé.
     var body: some View {
@@ -87,9 +87,6 @@ struct ReviewView: View {
             .alert(errorMessage ?? "", isPresented: Binding(get: { errorMessage != nil }, set: { if !$0 { errorMessage = nil } })) {
                 Button("OK", role: .cancel) {}
             }
-            .fullScreenCover(isPresented: $preparing) {
-                PreparingView { onFinish(createdItem) }
-            }
         }
     }
 
@@ -112,13 +109,12 @@ struct ReviewView: View {
         }
     }
 
-    /// Cria item + geração e abre "Preparando o áudio…".
+    /// Cria item + geração, põe na fila e abre o player em "Preparando".
     private func createAudio() async {
         do {
             guard let created = try await model.createAudio(library: library, generations: generations) else { return }
             await enqueue?(created.generation)
-            createdItem = created.item
-            preparing = true
+            onAudioCreated?(created.item)
         } catch {
             errorMessage = Self.message(for: error)
         }
@@ -130,33 +126,5 @@ struct ReviewView: View {
     private static func message(for error: any Error) -> String {
         if (error as? LibraryError) == .textoGrandeDemais { return ImportError.textoGrandeDemais.message }
         return "Não foi possível salvar."
-    }
-}
-
-/// Tela provisória do estado "Preparando" do player (T10), até o épico 8.8.
-struct PreparingView: View {
-    let onClose: () -> Void
-
-    /// Indicador, "Preparando o áudio…" e botão de fechar.
-    var body: some View {
-        ZStack(alignment: .topTrailing) {
-            Color.black.ignoresSafeArea()
-            VStack(spacing: 16) {
-                ProgressView()
-                    .tint(.white)
-                Text("Preparando o áudio…")
-                    .font(.headline)
-                    .foregroundStyle(.white)
-            }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            Button(action: onClose) {
-                Image(systemName: "xmark")
-                    .font(.headline)
-                    .foregroundStyle(.white)
-                    .frame(width: 44, height: 44)
-            }
-            .accessibilityLabel("Fechar")
-            .padding()
-        }
     }
 }

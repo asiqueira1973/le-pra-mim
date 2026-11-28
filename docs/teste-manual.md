@@ -40,5 +40,14 @@ Itens que dependem de aparelho, rede ou outro app (spec, seção 22). Marque com
 - [ ] Primeira geração com mais de 10 trechos: o iPhone pede permissão de notificação uma única vez. Com permissão, tirar a internet no meio: chega "Geração pausada: <título>".
 - [ ] Modo avião no meio da geração: pausa com "Sem conexão…"; "Tentar de novo" com rede retoma.
 
+## Épico 8.8 — Player
+- [ ] Tela de bloqueio e Central de Controle mostram título, fonte e capa; tocar/pausar, ±15 s e arrastar a barra funcionam.
+- [ ] AirPlay: escolher um alto-falante e o áudio sai por ele.
+- [ ] Ligação telefônica no meio: pausa e, ao desligar, **não** volta a tocar sozinho.
+- [ ] Velocidade 2×: a voz não fica aguda (tom preservado).
+- [ ] Fechar o app tocando e reabrir: o item volta na posição salva.
+- [ ] Gerar um texto longo com provedor pago e ouvir enquanto gera: quando o próximo trecho atrasa aparece "Gerando o próximo trecho…" e o som continua sozinho.
+- [ ] VoiceOver no player: todos os controles têm rótulo em português.
+
 ## Épicos seguintes
 (adicionados a cada épico: geração com tela bloqueada em iOS 18 e 26, ligação no meio da reprodução, AirPlay, VoiceOver, chave revogada no meio da geração, 3 artigos por provedor para o preâmbulo do Gemini.)

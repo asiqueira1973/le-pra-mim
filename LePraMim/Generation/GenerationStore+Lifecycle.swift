@@ -220,3 +220,52 @@ extension GenerationStore {
         try modelContext.fetch(FetchDescriptor<GeracaoAudio>(predicate: #Predicate { $0.id == id })).first
     }
 }
+
+/// Retrato do item para o player (T10/T11): metadados, posição e trechos.
+struct PlayerSnapshot: Sendable, Equatable {
+    let itemID: UUID
+    let title: String
+    /// Domínio ou nome do arquivo ("fonte" da T10).
+    let source: String?
+    let urlOrigem: String?
+    let cover: Data?
+    let position: Double
+    let state: EstadoLeitura
+    let totalCharacters: Int
+    let generation: GenerationInfo?
+    let errorCode: String?
+    let errorMessage: String?
+    /// Trecho recusado (E9), para "Ver trecho"/"Pular trecho".
+    let failedChunk: (id: UUID, text: String)?
+    let chunks: [TimelineChunk]
+
+    static func == (lhs: Self, rhs: Self) -> Bool {
+        lhs.itemID == rhs.itemID && lhs.generation == rhs.generation && lhs.chunks == rhs.chunks
+            && lhs.errorCode == rhs.errorCode && lhs.position == rhs.position && lhs.state == rhs.state
+    }
+}
+
+extension GenerationStore {
+    /// Retrato do item e da geração atual dele para o player. Lido aqui porque
+    /// este contexto é o que a fila atualiza a cada trecho.
+    func playerSnapshot(itemID: UUID) throws -> PlayerSnapshot? {
+        guard let item = try fetchItem(itemID) else { return nil }
+        let generation = item.geracao
+        let chunks = (generation?.trechos ?? []).sorted { $0.ordem < $1.ordem }.map { chunk in
+            TimelineChunk(
+                id: chunk.id, order: chunk.ordem, text: chunk.texto,
+                duration: chunk.status == .pronto ? chunk.duracaoSegundos : nil,
+                fileURL: chunk.status == .pronto ? chunk.arquivoAudio.map(audio.url(for:)) : nil,
+                skipped: chunk.erroCodigo == GenerationErrorCode.pulado
+            )
+        }
+        let failed = generation?.trechos.first { $0.status == .falhou }
+        return PlayerSnapshot(
+            itemID: item.id, title: item.titulo, source: item.dominio ?? item.nomeArquivo, urlOrigem: item.urlOrigem,
+            cover: item.imagemCapa, position: item.posicaoSegundos, state: item.estadoLeitura,
+            totalCharacters: item.contagemCaracteres, generation: try generation.flatMap { try info($0.id) },
+            errorCode: generation?.erroCodigo, errorMessage: generation?.erroMensagem,
+            failedChunk: failed.map { ($0.id, $0.texto) }, chunks: chunks
+        )
+    }
+}

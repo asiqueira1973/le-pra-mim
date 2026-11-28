@@ -11,6 +11,7 @@ final class AppServices {
     let library: LibraryRepository
     let generations: GenerationStore
     let queue: GenerationQueue
+    let player: PlayerController
     let badges: NewBadgeStore
     private let inbox: InboxProcessor
     private let isDemo: Bool
@@ -41,6 +42,7 @@ final class AppServices {
         self.library = library
         let generations = GenerationStore(modelContainer: container)
         self.generations = generations
+        self.player = PlayerController(store: generations, library: library)
         self.badges = NewBadgeStore()
         self.inbox = InboxProcessor(repository: library, badges: badges)
         let providers = SpeechProviders()
@@ -87,16 +89,19 @@ final class AppServices {
         await queue.enqueue(generationID)
     }
 
-    /// Progresso da fila: atualiza o estado e o segundo plano (R12).
-    fileprivate func handleProgress(_ info: GenerationInfo) {
+    /// Progresso da fila: atualiza o estado, o segundo plano (R12) e o player
+    /// do item (que continua sozinho quando o próximo trecho fica pronto).
+    fileprivate func handleProgress(_ info: GenerationInfo) async {
         activeGeneration = info
         background.begin(info)
+        if player.itemID == info.itemID { await player.refresh() }
     }
 
     /// A geração parou: encerra o segundo plano e, se pausou por erro, avisa (N1).
     fileprivate func handleStopped(_ info: GenerationInfo?, byError: Bool) async {
         activeGeneration = nil
         background.end(success: info?.status == .concluida)
+        if player.itemID != nil { await player.refresh() }
         // N1 é "Geração pausada": só para pausa por erro, não para falha (E7).
         if byError, let info, info.status == .pausada {
             await notifier.notifyPaused(title: info.title)
@@ -129,7 +134,8 @@ private final class AppGenerationEvents: GenerationEvents, @unchecked Sendable {
 
     /// Progresso da geração.
     func progress(_ info: GenerationInfo) async {
-        await MainActor.run { services?.handleProgress(info) }
+        let services = await MainActor.run { self.services }
+        await services?.handleProgress(info)
     }
 
     /// Fim da geração.
