@@ -146,8 +146,9 @@ actor GenerationStore: ModelActor {
             generation.status = .concluida
             generation.concluidaEm = now
         }
-        if chunk.ordem == 0 { try completeReplacementIfNeeded(generation) }
+        let replaced = chunk.ordem == 0 ? try completeReplacementIfNeeded(generation) : false
         try modelContext.save()
+        if replaced { registry.remove(generationID: generation.id) }
     }
 
     /// Retomada ao abrir o app (R11): trechos `gerando` voltam para `pendente`

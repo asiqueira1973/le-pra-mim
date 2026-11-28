@@ -48,6 +48,8 @@ struct RetryPolicy: Sendable {
                 return try await operation()
             } catch {
                 guard Self.isRetryable(error), attempt < Self.delays.count else { throw error }
+                // Interrompido (cancelar, segundo plano expirou): não conta tentativa.
+                try Task.checkCancellation()
                 var wait = Self.delays[attempt]
                 if case .limite(let retryAfter)? = error as? ProviderError, let retryAfter, retryAfter > wait {
                     wait = retryAfter

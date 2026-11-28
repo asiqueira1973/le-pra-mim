@@ -97,7 +97,8 @@ final class AppServices {
     fileprivate func handleStopped(_ info: GenerationInfo?, byError: Bool) async {
         activeGeneration = nil
         background.end(success: info?.status == .concluida)
-        if byError, let info, info.status == .pausada || info.status == .falhou {
+        // N1 é "Geração pausada": só para pausa por erro, não para falha (E7).
+        if byError, let info, info.status == .pausada {
             await notifier.notifyPaused(title: info.title)
         }
     }

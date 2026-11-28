@@ -88,8 +88,10 @@ extension GenerationStore {
     /// Pausa a geração (12.1). Por erro, o trecho fica `falhou` com o código
     /// (R8: tentativas esgotadas, texto recusado, sem internet, modelo).
     /// Pela pessoa, sem erro.
+    /// Só sai de `pendente` ou `gerando` (12.1): `falhou` não vira `pausada`.
     func pause(_ generationID: UUID, failedChunk: UUID? = nil, code: String? = nil, message: String? = nil) throws {
-        guard let generation = try fetchGeneration(generationID), generation.status != .concluida else { return }
+        guard let generation = try fetchGeneration(generationID),
+              generation.status == .pendente || generation.status == .gerando else { return }
         if let failedChunk, let chunk = try fetchChunk(failedChunk) {
             chunk.status = .falhou
             chunk.erroCodigo = code
@@ -176,10 +178,14 @@ extension GenerationStore {
 
     /// R14: no trecho 0 da geração nova, apaga a antiga e seus arquivos, liga a
     /// nova ao item e volta a posição de escuta a 0. Chamado dentro do
-    /// `markChunkReady`, no mesmo save.
-    func completeReplacementIfNeeded(_ generation: GeracaoAudio) throws {
+    /// `markChunkReady`, no mesmo save; o registro da troca só é apagado
+    /// depois do save (quem chama), para um encerramento no meio não deixar a
+    /// geração nova parecer órfã.
+    /// - Returns: `true` se a troca foi feita.
+    @discardableResult
+    func completeReplacementIfNeeded(_ generation: GeracaoAudio) throws -> Bool {
         guard generation.item == nil, let itemID = registry.itemID(forGeneration: generation.id),
-              let item = try fetchItem(itemID) else { return }
+              let item = try fetchItem(itemID) else { return false }
         if let old = item.geracao {
             audio.deleteFiles(old.trechos.compactMap(\.arquivoAudio))
             item.geracao = nil
@@ -187,7 +193,7 @@ extension GenerationStore {
         }
         item.geracao = generation
         item.posicaoSegundos = 0
-        registry.remove(generationID: generation.id)
+        return true
     }
 
     /// Na abertura: apaga gerações sem item que não são troca de voz

@@ -78,6 +78,10 @@ struct ProviderHTTP: Sendable {
         let response: URLResponse
         do {
             (data, response) = try await session.data(for: request)
+        } catch let error as URLError where error.code == .cancelled {
+            // Requisição cancelada (cancelar geração, segundo plano expirou):
+            // não é instabilidade e não pode contar tentativa (R8).
+            throw CancellationError()
         } catch {
             throw Self.mapTransport(error)
         }

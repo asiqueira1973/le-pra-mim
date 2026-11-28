@@ -16,7 +16,7 @@ final class BackgroundRunner {
 
     private var legacyTask: UIBackgroundTaskIdentifier = .invalid
     private var continuedTask: AnyObject?
-    private var currentIdentifier: String?
+    private var currentGeneration: UUID?
 
     /// Começa (ou atualiza) o trabalho em segundo plano da geração.
     func begin(_ info: GenerationInfo) {
@@ -44,20 +44,23 @@ final class BackgroundRunner {
             task.setTaskCompleted(success: success)
         }
         continuedTask = nil
-        currentIdentifier = nil
+        currentGeneration = nil
         if legacyTask != .invalid {
             UIApplication.shared.endBackgroundTask(legacyTask)
             legacyTask = .invalid
         }
     }
 
-    /// Submete o `BGContinuedProcessingTask` da geração (uma vez por geração).
+    /// Submete o `BGContinuedProcessingTask` da geração (uma vez por execução).
+    /// O identificador é novo a cada execução: registrar de novo um
+    /// identificador já registrado derruba o app (a mesma geração recomeça
+    /// depois de pausar, de um erro ou de o segundo plano expirar).
     @available(iOS 26, *)
     private func beginContinued(_ info: GenerationInfo) {
-        let identifier = "\(Self.identifierPrefix).\(info.id.uuidString)"
-        guard currentIdentifier != identifier else { return update(info) }
+        guard currentGeneration != info.id else { return update(info) }
         end()
-        currentIdentifier = identifier
+        currentGeneration = info.id
+        let identifier = "\(Self.identifierPrefix).\(UUID().uuidString)"
         BGTaskScheduler.shared.register(forTaskWithIdentifier: identifier, using: .main) { [weak self] task in
             MainActor.assumeIsolated {
                 guard let self, let task = task as? BGContinuedProcessingTask else { return }

@@ -85,8 +85,13 @@ actor GenerationQueue {
         }
     }
 
-    /// "Retomar"/"Tentar de novo" (12.1).
+    /// "Retomar"/"Tentar de novo" (12.1). Se a pausa ainda não terminou (os
+    /// trechos em andamento estão acabando), só desfaz o pedido de pausa.
     func resume(_ generationID: UUID) async throws {
+        if activeID == generationID, pauseRequested {
+            pauseRequested = false
+            return
+        }
         try await store.resume(generationID)
         enqueue(generationID)
     }
@@ -220,7 +225,12 @@ actor GenerationQueue {
             if let snapshot = try? await store.info(generationID) { await events?.progress(snapshot) }
             return true
         case .failed(let chunk, let error):
-            if firstError == nil { firstError = (chunk, error) }
+            if firstError == nil {
+                firstError = (chunk, error)
+            } else {
+                // Só o primeiro erro vira `falhou`; os outros voltam a `pendente` (12.2).
+                try? await store.returnChunkToPending(chunk)
+            }
             if case .chaveRecusada = error { return false }
             return true
         case .cancelled(let chunk):
@@ -239,7 +249,8 @@ actor GenerationQueue {
 
     /// Gera um trecho: marca `gerando`, sintetiza com a `RetryPolicy` (R8,
     /// contando tentativas), grava em `Audio/<geração>/<ordem>.<formato>` e
-    /// marca pronto com o gasto do trecho (R10).
+    /// marca pronto com o gasto do trecho (R10). Áudio que chega depois de um
+    /// cancelamento é salvo do mesmo jeito.
     private static func process(_ job: ChunkJob, info: GenerationInfo, provider: any SpeechProvider,
                                 store: GenerationStore, retry: RetryPolicy) async -> ChunkResult {
         do {
@@ -253,7 +264,8 @@ actor GenerationQueue {
                 onRetry: { _ in try? await store.incrementAttempts(job.id) },
                 { try await provider.synthesize(job.text, context: context) }
             )
-            try Task.checkCancellation()
+            // Sem checar cancelamento aqui: o áudio chegou e já foi cobrado —
+            // fica salvo mesmo que a rodada tenha sido interrompida (princípio 4).
             let relative = AudioStorage.relativePath(generationID: info.id, order: job.order, format: audio.format)
             let cost = Estimates.gastoDoTrecho(caracteres: job.text.count, provedor: info.provedor, modelo: info.modelo)
             try await store.markChunkReady(trechoID: job.id, arquivoAudio: relative, formato: audio.format,

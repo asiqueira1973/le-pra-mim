@@ -29,3 +29,12 @@ Aprovado em 28/11/2026.
 - `Preferences` passou a `@unchecked Sendable` (`UserDefaults` é seguro entre threads) para a fila ler as escolhas do provedor.
 - `BGContinuedProcessingTask`: identificadores `<bundle>.geracao.*` no Info.plist; estratégia `.queue`.
 - A tela "Preparando" e o player (T10) chegam no 8.8; o botão "Gerar de novo com outra voz" e os menus, no 8.9.
+- Após o verificador (testes que reproduzem commitados falhando em `020c65f`, correção em modo de correção):
+  - **Crash no iOS 26** ao recomeçar a mesma geração (pausa → retomar, erro → tentar de novo, segundo plano expirado → voltar): o `BGTaskScheduler` não aceita registrar de novo o mesmo identificador. Reproduzido no simulador iOS 26.1 (`NSInternalInconsistencyException`, "has already been registered") com o código antigo; o identificador agora é novo a cada execução. Teste `BackgroundRunnerTests`.
+  - "Retomar" logo depois de "Pausar" se perdia: agora desfaz o pedido de pausa da geração ativa.
+  - Áudio que chega depois de um cancelamento era descartado e gerado de novo (pago duas vezes): agora fica salvo. `URLError.cancelled` vira cancelamento (não instabilidade) e a `RetryPolicy` não conta tentativa quando a tarefa foi cancelada.
+  - Segundo trecho com erro na mesma rodada voltava a ficar `gerando` numa geração pausada: volta a `pendente` (12.2).
+  - Pausar uma geração `falhou` virava `pausada` e apagava o E7: `pause` só sai de `pendente`/`gerando` (12.1).
+  - N1 ("Geração pausada") só para pausa por erro, não para falha (E7).
+  - R14: o registro da troca só é apagado depois do save, para um encerramento no meio não fazer a geração nova parecer órfã.
+- A tarefa em segundo plano começa no primeiro progresso da geração (inclui retomadas e a próxima da fila), não só no toque em "Criar áudio"; em segundo plano a submissão pode falhar em silêncio e vale a R11.
