@@ -39,12 +39,18 @@ enum AudioExporter {
         guard !files.isEmpty else { throw ExportError.semAudio }
         let work = folder.appending(path: "exportacao-\(UUID().uuidString)", directoryHint: .isDirectory)
         try FileManager.default.createDirectory(at: work, withIntermediateDirectories: true)
-        let joined = work.appending(path: "juntos.m4a")
-        try concatenate(files, into: joined)
-        let destination = work.appending(path: fileName(for: snapshot.title))
-        try await addMetadata(from: joined, to: destination, title: snapshot.title, artist: snapshot.source)
-        try? FileManager.default.removeItem(at: joined)
-        return destination
+        do {
+            let joined = work.appending(path: "juntos.m4a")
+            try concatenate(files, into: joined)
+            let destination = work.appending(path: fileName(for: snapshot.title))
+            try await addMetadata(from: joined, to: destination, title: snapshot.title, artist: snapshot.source)
+            try? FileManager.default.removeItem(at: joined)
+            return destination
+        } catch {
+            // Falhou no meio: nada do documento fica no aparelho (seção 20.1).
+            try? FileManager.default.removeItem(at: work)
+            throw error
+        }
     }
 
     /// Apaga o temporário da exportação ("ao fechar a folha", R15).

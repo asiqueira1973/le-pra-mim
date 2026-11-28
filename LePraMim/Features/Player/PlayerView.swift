@@ -14,6 +14,7 @@ struct PlayerView: View {
     @State private var showRejectedChunk = false
     @State private var showDetails = false
     @State private var exported: ExportedFile?
+    @State private var lastExport: URL?
     @State private var review: ReviewModel?
 
     /// Monta a tela.
@@ -66,9 +67,11 @@ struct PlayerView: View {
             }
             .presentationDetents([.medium, .large])
         }
-        .sheet(item: $exported) { file in
+        // Fechar a folha de qualquer jeito (botão ou gesto) apaga o temporário (R15).
+        .sheet(item: $exported, onDismiss: { lastExport.map(AudioExporter.cleanUp) }, content: { file in
             ExportShareSheet(file: file) { exported = nil }
-        }
+                .onAppear { lastExport = file.url }
+        })
         .sheet(item: $review) { model in
             ReviewView(model: model, library: services.library, generations: services.generations,
                        enqueue: { await services.enqueue($0) }, onFinish: { _ in review = nil },

@@ -14,6 +14,7 @@ struct LibraryView: View {
     @State private var review: ReviewModel?
     @State private var pendingDelete: LibraryRow?
     @State private var exported: ExportedFile?
+    @State private var lastExport: URL?
 
     /// Lista com estados vazio, carregando e itens.
     var body: some View {
@@ -92,9 +93,11 @@ struct LibraryView: View {
         .fullScreenCover(isPresented: $showPlayer) {
             PlayerView(player: services.player, services: services)
         }
-        .sheet(item: $exported) { file in
+        // Fechar a folha de qualquer jeito (botão ou gesto) apaga o temporário (R15).
+        .sheet(item: $exported, onDismiss: { lastExport.map(AudioExporter.cleanUp) }, content: { file in
             ExportShareSheet(file: file) { exported = nil }
-        }
+                .onAppear { lastExport = file.url }
+        })
         .alert(pendingDelete.map { "Apagar \"\($0.title)\"? O texto e o áudio serão removidos deste iPhone." } ?? "",
                isPresented: Binding(get: { pendingDelete != nil }, set: { if !$0 { pendingDelete = nil } })) {
             Button("Apagar", role: .destructive) {

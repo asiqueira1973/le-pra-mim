@@ -12,6 +12,28 @@ struct WelcomeView: View {
 
     /// Onda, textos e botão.
     var body: some View {
+        // Em letras grandes (até AX3, 17.6) a tela rola em vez de cortar.
+        GeometryReader { proxy in
+            ScrollView {
+                content.frame(minHeight: proxy.size.height)
+            }
+            .scrollBounceBehavior(.basedOnSize)
+        }
+        .background(Color(uiColor: .systemBackground))
+        .task {
+            if reduceMotion {
+                step = 4
+                return
+            }
+            for next in 0...4 {
+                try? await Task.sleep(for: .milliseconds(next == 0 ? 150 : 260))
+                withAnimation(.easeOut(duration: 0.6)) { step = next }
+            }
+        }
+    }
+
+    /// Onda, textos e botão, com a entrada em sequência.
+    private var content: some View {
         VStack(spacing: 0) {
             Spacer()
             BreathingWave(animated: !reduceMotion)
@@ -24,7 +46,7 @@ struct WelcomeView: View {
                     .opacity(visible(1) ? 1 : 0)
                     .offset(y: visible(1) ? 0 : 8)
                 Text("Transforme artigos e documentos em áudio.")
-                    .font(.title3)
+                    .font(.title2)
                     .opacity(visible(2) ? 1 : 0)
                     .offset(y: visible(2) ? 0 : 8)
                 Text("Use a voz do iPhone de graça ou conecte sua chave da OpenAI, do Gemini ou da ElevenLabs.")
@@ -48,17 +70,6 @@ struct WelcomeView: View {
             .padding(.horizontal, 24)
             .padding(.bottom, 24)
             .opacity(visible(4) ? 1 : 0)
-        }
-        .background(Color(uiColor: .systemBackground))
-        .task {
-            if reduceMotion {
-                step = 4
-                return
-            }
-            for next in 0...4 {
-                try? await Task.sleep(for: .milliseconds(next == 0 ? 150 : 260))
-                withAnimation(.easeOut(duration: 0.6)) { step = next }
-            }
         }
     }
 
