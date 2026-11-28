@@ -115,6 +115,13 @@ final class LibraryRepository {
         return try context.fetch(descriptor).sorted { ($0.arquivadoEm ?? .distantPast) > ($1.arquivadoEm ?? .distantPast) }
     }
 
+    /// Endereços de origem de todos os itens (arquivados também), já limpos
+    /// pela R1, para pular links repetidos no lote (R24).
+    func existingSourceURLs() throws -> Set<String> {
+        let items = try context.fetch(FetchDescriptor<ItemBiblioteca>())
+        return Set(items.compactMap { $0.urlOrigem.flatMap(URL.init(string:)).map { URLCleaner.clean($0).absoluteString } })
+    }
+
     /// Itens não arquivados, do mais novo para o mais antigo (critério 8.9).
     func activeItems() throws -> [ItemBiblioteca] {
         let descriptor = FetchDescriptor<ItemBiblioteca>(

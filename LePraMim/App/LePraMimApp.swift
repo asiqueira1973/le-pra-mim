@@ -24,7 +24,7 @@ struct LePraMimApp: App {
 }
 
 /// Raiz do app: a Biblioteca (T2), com a aparência escolhida nos Ajustes.
-/// Em DEBUG, `-demoScreen <review|iphoneVoices|settings|provider|player>`
+/// Em DEBUG, `-demoScreen <review|iphoneVoices|settings|provider|player|batch|welcome>`
 /// abre uma tela direto, com o conteúdo de demonstração (seção 22.1).
 struct RootView: View {
     @Environment(AppServices.self) private var services
@@ -34,6 +34,7 @@ struct RootView: View {
     @State private var demoProvider = false
     @State private var showPlayer = false
     @State private var showWelcome = false
+    @State private var demoBatch: LinkList?
 
     /// Biblioteca e folhas de demonstração; boas-vindas no primeiro uso (T1).
     var body: some View {
@@ -61,6 +62,11 @@ struct RootView: View {
             .fullScreenCover(isPresented: $showPlayer) {
                 PlayerView(player: services.player, services: services)
             }
+            .sheet(item: $demoBatch) { list in
+                BatchImportView(list: list, importer: BatchImporter(repository: services.library, badges: services.badges)) {
+                    demoBatch = nil
+                }
+            }
             .task {
                 showWelcome = Self.shouldShowWelcome(services.preferences)
                 #if DEBUG
@@ -70,6 +76,9 @@ struct RootView: View {
                 case "settings": demoSettings = true
                 case "provider": demoProvider = true
                 case "player": await startDemoPlayback()
+                case "batch":
+                    let text = (1...24).map { "https://exemplo.com.br/artigo-\($0)" }.joined(separator: "\n")
+                    demoBatch = LinkListParser.parse(text, existing: ["https://exemplo.com.br/artigo-3"])
                 default: break
                 }
                 #endif
@@ -130,3 +139,8 @@ enum DemoScreen {
 
 /// Permite usar o modelo da T5 como item de `.sheet(item:)`.
 extension ReviewModel: Identifiable {}
+
+/// Permite usar a lista de links como item de `.sheet(item:)` (demonstração).
+extension LinkList: Identifiable {
+    var id: Int { links.map(\.absoluteString).joined().hashValue }
+}

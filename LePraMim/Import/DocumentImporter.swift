@@ -12,7 +12,9 @@ enum DocumentImporter {
         .plainText,
         UTType("net.daringfireball.markdown") ?? .plainText,
         .rtf,
-        .html
+        .html,
+        // Só para listas de links em lote (R24); CSV não é documento.
+        .commaSeparatedText
     ]
 
     /// Descobre o `TipoDocumento` pela extensão do arquivo.

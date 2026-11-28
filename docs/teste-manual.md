@@ -71,5 +71,12 @@ Itens que dependem de aparelho, rede ou outro app (spec, seção 22). Marque com
 - [ ] LinkedIn (app): compartilhar um artigo → item criado (ou aviso de texto curto).
 - [ ] Notas: compartilhar um texto sem link → "Não foi possível salvar. Abra o Lê pra Mim e cole o link."
 
+## Épico 8.13 — Importar links em lote
+- [ ] Criar no app Arquivos um `.txt` com 5 links reais (um por linha) → Adicionar → documento → T23 "5 links encontrados" → Importar → "Importando 1 de 5…" → resultado → itens na Biblioteca com selo "Novo", sem áudio.
+- [ ] Arquivo com 25 links: aviso "Só os primeiros 20 serão importados."
+- [ ] Importar o mesmo arquivo de novo: "5 já estão na biblioteca e serão pulados."
+- [ ] Cancelar no meio: o que já entrou fica.
+- [ ] Planilha exportada como `.csv` com os links na primeira coluna e cabeçalho: abre a T23.
+
 ## Épicos seguintes
 (adicionados a cada épico: geração com tela bloqueada em iOS 18 e 26, ligação no meio da reprodução, AirPlay, VoiceOver, chave revogada no meio da geração, 3 artigos por provedor para o preâmbulo do Gemini.)

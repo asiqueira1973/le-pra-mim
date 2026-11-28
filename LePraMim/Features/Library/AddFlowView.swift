@@ -14,11 +14,18 @@ struct AddFlowView: View {
     @State private var review: ReviewModel?
     @State private var pickingFile = false
     @State private var readingTask: Task<Void, Never>?
+    @State private var batch: LinkList?
     @Environment(\.dismiss) private var dismiss
 
     /// Uma das três etapas.
     var body: some View {
-        if let review {
+        if let batch {
+            BatchImportView(list: batch,
+                            importer: BatchImporter(repository: services.library, badges: services.badges)) {
+                services.libraryChanged()
+                dismiss()
+            }
+        } else if let review {
             ReviewView(model: review, library: services.library, generations: services.generations,
                        enqueue: { await services.enqueue($0) },
                        onFinish: { saved in
@@ -143,10 +150,27 @@ struct AddFlowView: View {
         }
     }
 
-    /// Documento escolhido no Arquivos: E4, E5, E6 ou revisão.
+    /// Lê `.txt`/`.csv` e devolve a lista de links, se o arquivo for uma (R24).
+    private func linkList(at url: URL) -> LinkList? {
+        guard ["txt", "csv", "text"].contains(url.pathExtension.lowercased()) else { return nil }
+        let accessing = url.startAccessingSecurityScopedResource()
+        defer { if accessing { url.stopAccessingSecurityScopedResource() } }
+        guard let data = try? Data(contentsOf: url), let text = try? PlainExtractor.decode(data),
+              LinkListParser.isLinkList(text) else { return nil }
+        let existing = (try? services.library.existingSourceURLs()) ?? []
+        return LinkListParser.parse(text, existing: existing)
+    }
+
+    /// Documento escolhido no Arquivos: lista de links (R24) abre a T23;
+    /// os demais, E4, E5, E6 ou revisão.
     private func importFile(_ result: Result<URL, any Error>) {
         do {
             let url = try result.get()
+            if let list = linkList(at: url) {
+                batch = list
+                errorMessage = nil
+                return
+            }
             review = ReviewModel(document: try DocumentImporter.importDocument(at: url))
             errorMessage = nil
         } catch let error as ImportError {
