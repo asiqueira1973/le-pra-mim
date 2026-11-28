@@ -11,7 +11,7 @@ Este repositório é **público desde o primeiro commit**. Tudo que você escrev
 - Copy só da seção 15; regras R1–R22 da seção 11 literalmente. Não invente números nem textos.
 - Telas nunca escrevem no `ModelContext`: só `LibraryRepository` e `GenerationStore` (seção 7.5).
 - Dependências: só ZIPFoundation (SPM) e Readability.js embarcado. Nova dependência exige mudar o spec.
-- Fora do escopo: tudo da seção 28. OpenAI fica atrás de `FeatureFlags.openAIEnabled` até o spike da P1 (decisão: spike de 1 dia; se falhar, fora do v1).
+- Fora do escopo: tudo da seção 28. P1 decidida: OpenAI no v1 com a lista de modelos `tts` da conta (padrão `gpt-4o-mini-tts`); `FeatureFlags.openAIEnabled` continua existindo para desligar se o endpoint sumir (06/01/2027).
 
 ## Mapa
 `LePraMim/` App · Data · Import · Providers · Generation · Player · Export · Features/<Feature> · Resources — `LePraMimShare/` (Share Extension, só grava em `Inbox/`, R4) — `LePraMimTests/` (+ `Fixtures/`, só domínio público) — `LePraMimUITests/` (só telas do README) — `plans/` (plano aprovado por épico) — `design/` (export do Claude Design).

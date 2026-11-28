@@ -14,6 +14,9 @@ enum ProviderError: Error, Equatable, Sendable {
     case semConexao
     /// Resposta fora do formato esperado.
     case respostaInvalida
+    /// 404: o modelo escolhido não existe mais (RK2). Não repete; a fila
+    /// recarrega o catálogo e pede nova escolha (épico 8.7).
+    case modeloIndisponivel
 
     /// Mensagem mostrada fora da geração (Ajustes, amostra), seção 15: E7 para
     /// chave recusada, E1 sem internet e E10 nos demais casos. Na geração, as
@@ -24,7 +27,7 @@ enum ProviderError: Error, Equatable, Sendable {
             "A chave da \(rejected.displayName) foi recusada. Confira a chave em Ajustes > Voz > \(rejected.displayName)."
         case .semConexao:
             ImportError.semConexao.message
-        case .limite, .instavel, .textoRecusado, .respostaInvalida:
+        case .limite, .instavel, .textoRecusado, .respostaInvalida, .modeloIndisponivel:
             "A \(provedor.displayName) não respondeu. Tente de novo em instantes."
         }
     }
@@ -56,16 +59,17 @@ struct ProviderHTTP: Sendable {
     ///   - path: caminho com query (sem host).
     ///   - authHeader: nome do header da chave (`x-goog-api-key`, `xi-api-key`).
     ///   - secret: a chave da pessoa, lida do Keychain por quem chama.
+    ///   - authPrefix: prefixo do valor do header (`"Bearer "` na OpenAI).
     /// - Returns: o corpo e a resposta HTTP 2xx.
     /// - Throws: `ProviderError` conforme o status (R8, E7, E9, E1).
     func send(_ method: String = "GET", path: String, authHeader: String, secret: String,
-              body: Data? = nil) async throws -> (Data, HTTPURLResponse) {
+              authPrefix: String = "", body: Data? = nil) async throws -> (Data, HTTPURLResponse) {
         guard let url = URL(string: "https://\(host)\(path)"), url.host() == host else {
             throw ProviderError.respostaInvalida
         }
         var request = URLRequest(url: url)
         request.httpMethod = method
-        request.setValue(secret, forHTTPHeaderField: authHeader)
+        request.setValue(authPrefix + secret, forHTTPHeaderField: authHeader)
         if let body {
             request.httpBody = body
             request.setValue("application/json", forHTTPHeaderField: "Content-Type")
@@ -78,13 +82,22 @@ struct ProviderHTTP: Sendable {
             throw Self.mapTransport(error)
         }
         guard let http = response as? HTTPURLResponse else { throw ProviderError.respostaInvalida }
-        switch http.statusCode {
-        case 200..<300: return (data, http)
-        case 401, 403: throw ProviderError.chaveRecusada(provedor)
-        case 429: throw ProviderError.limite(retryAfter: Self.retryAfter(http))
-        case 400: throw ProviderError.textoRecusado
-        case 500..<600: throw ProviderError.instavel
-        default: throw ProviderError.respostaInvalida
+        if let error = Self.error(for: http, provedor: provedor) { throw error }
+        return (data, http)
+    }
+
+    /// Converte o status HTTP no erro da R8 (nulo para 2xx): 401/403 → E7,
+    /// 429 → limite com `Retry-After`, 400 → texto recusado (E9), 404 →
+    /// modelo indisponível (RK2), 5xx → instável; o resto, resposta inválida.
+    static func error(for response: HTTPURLResponse, provedor: Provedor) -> ProviderError? {
+        switch response.statusCode {
+        case 200..<300: nil
+        case 401, 403: .chaveRecusada(provedor)
+        case 429: .limite(retryAfter: retryAfter(response))
+        case 400: .textoRecusado
+        case 404: .modeloIndisponivel
+        case 500..<600: .instavel
+        default: .respostaInvalida
         }
     }
 

@@ -47,7 +47,7 @@ struct RootView: View {
         .sheet(isPresented: $demoIphoneVoices) {
             NavigationStack { IphoneVoicesView() }
         }
-        .sheet(isPresented: $demoSettings) { SettingsView() }
+        .sheet(isPresented: $demoSettings) { SettingsView(generations: services.generations) }
         .sheet(isPresented: $demoProvider) {
             NavigationStack { ProviderView(model: ProviderSettingsModel(provedor: .gemini)) }
         }

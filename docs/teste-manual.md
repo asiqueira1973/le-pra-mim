@@ -26,5 +26,12 @@ Itens que dependem de aparelho, rede ou outro app (spec, seção 22). Marque com
 - [ ] Remover a chave do provedor padrão: o padrão volta para "Voz do iPhone".
 - [ ] Restaurar um backup deste iPhone em outro aparelho: o app volta sem chave (Keychain `ThisDeviceOnly` não migra). Obs.: no iOS, item do Keychain pode sobreviver à desinstalação do app no mesmo aparelho; "Remover chave" é o caminho para apagar.
 
+## Épico 8.6 — Provedores pagos (com a sua chave)
+- [ ] Gemini Flash-Lite: "Gerar amostra" toca a frase S1; 3 artigos gerados — o preâmbulo ("Leia em voz alta…", "TEXTO:") **não** aparece no áudio.
+- [ ] Gemini Flash: idem, para comparar qualidade.
+- [ ] ElevenLabs: amostra e 1 artigo longo — sem "emenda" audível entre trechos (R19).
+- [ ] OpenAI: testar `gpt-4o-mini-tts`, `tts-1` e `tts-1-hd` com 2 ou 3 vozes; anotar qual fica como padrão.
+- [ ] Revogar a chave no site do provedor e gerar: aparece a mensagem de chave recusada e nada é repetido.
+
 ## Épicos seguintes
 (adicionados a cada épico: geração com tela bloqueada em iOS 18 e 26, ligação no meio da reprodução, AirPlay, VoiceOver, chave revogada no meio da geração, 3 artigos por provedor para o preâmbulo do Gemini.)

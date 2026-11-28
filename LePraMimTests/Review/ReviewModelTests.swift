@@ -29,11 +29,13 @@ final class ReviewModelTests: XCTestCase {
     }
 
     /// Critério 8.3: a escolha de voz só aceita provedores utilizáveis (voz do
-    /// iPhone sempre; os outros só com chave). OpenAI fica fora da lista (P1).
+    /// iPhone sempre; os outros só com chave). OpenAI aparece na lista (P1
+    /// decidida em 27/11/2026), mas sem chave não é utilizável.
     func testOnlyUsableProvidersCanBeSelected() throws {
         let noKeys = ReviewModel(document: DemoContent.domCasmurro, preferences: try preferences())
         XCTAssertEqual(noKeys.providers.filter(\.usable).map(\.provedor), [.vozIphone])
-        XCTAssertFalse(noKeys.providers.map(\.provedor).contains(.openai))
+        XCTAssertEqual(noKeys.providers.map(\.provedor).contains(.openai), FeatureFlags.openAIEnabled)
+        XCTAssertFalse(noKeys.providers.first { $0.provedor == .openai }?.usable ?? false)
         noKeys.selectVoice(gemini)
         XCTAssertEqual(noKeys.voice.provedor, .vozIphone)
 

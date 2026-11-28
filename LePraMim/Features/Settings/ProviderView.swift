@@ -56,9 +56,18 @@ struct ProviderView: View {
                 .pickerStyle(.menu)
                 .tint(Color.secondary)
                 .foregroundStyle(model.isConnected ? Color.primary : Color.secondary)
-                // A síntese dos provedores pagos chega no épico 8.6.
-                Button("Gerar amostra") {}
-                    .disabled(true)
+                Button {
+                    Task { await model.generateSample() }
+                } label: {
+                    HStack {
+                        Text("Gerar amostra")
+                        if model.isGeneratingSample {
+                            Spacer()
+                            ProgressView()
+                        }
+                    }
+                }
+                .disabled(model.config.voiceID == nil || model.isGeneratingSample)
                 NavigationLink {
                     AdvancedView(model: model)
                 } label: {
@@ -72,7 +81,11 @@ struct ProviderView: View {
             } header: {
                 Text("Voz e modelo")
             } footer: {
-                if let note = model.offlineNote { Text(note) }
+                if let error = model.errorMessage {
+                    Text(error).foregroundStyle(.red)
+                } else if let note = model.offlineNote {
+                    Text(note)
+                }
             }
             .disabled(!model.isConnected)
         }

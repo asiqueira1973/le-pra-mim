@@ -168,14 +168,18 @@ final class ProviderClientsTests: XCTestCase {
                        "a requisição com a chave chegou a outro host")
     }
 
-    /// OpenAI fica atrás da flag: sem cliente, a validação recusa em vez de
-    /// aceitar qualquer chave em silêncio.
-    func testOpenAIValidationIsNotSilentlyAccepted() async {
+    /// OpenAI (P1 decidida): validação com `GET /v1/models`, chave no header
+    /// `Authorization: Bearer`; 401 vira E7.
+    func testOpenAIValidationUsesBearerAndMapsE7() async throws {
+        let config = FakeURLProtocol.configuration { _ in .init(status: 401) }
         do {
-            try await ProviderDirectory().validate(.openai, secret: testSecret)
-            XCTFail("Deveria recusar enquanto a OpenAI não tem cliente")
+            try await ProviderDirectory(configuration: config).validate(.openai, secret: testSecret)
+            XCTFail("Deveria recusar")
         } catch {
-            XCTAssertNotNil(error as? ProviderError)
+            XCTAssertEqual(error as? ProviderError, .chaveRecusada(.openai))
         }
+        let request = try XCTUnwrap(FakeURLProtocol.requests.first)
+        XCTAssertEqual(request.url?.absoluteString, "https://api.openai.com/v1/models")
+        XCTAssertEqual(request.value(forHTTPHeaderField: "Authorization"), "Bearer " + testSecret)
     }
 }

@@ -6,14 +6,17 @@ import SwiftUI
 struct SettingsView: View {
     let preferences: Preferences
     let keychain: KeychainStore
+    /// Grava o gasto das amostras (R10): `GenerationStore.recordSpend`.
+    var generations: GenerationStore?
     @State private var defaultProvider: Provedor
     @State private var refreshID = UUID()
     @Environment(\.dismiss) private var dismiss
 
     /// Lê o provedor padrão gravado (sem escolha: voz do iPhone).
-    init(preferences: Preferences = Preferences(), keychain: KeychainStore = KeychainStore()) {
+    init(preferences: Preferences = Preferences(), keychain: KeychainStore = KeychainStore(), generations: GenerationStore? = nil) {
         self.preferences = preferences
         self.keychain = keychain
+        self.generations = generations
         _defaultProvider = State(initialValue: preferences.defaultVoice?.provedor ?? .vozIphone)
     }
 
@@ -35,7 +38,10 @@ struct SettingsView: View {
                     }
                     ForEach(paidProviders, id: \.self) { provedor in
                         NavigationLink {
-                            ProviderView(model: ProviderSettingsModel(provedor: provedor, keychain: keychain, preferences: preferences))
+                            ProviderView(model: ProviderSettingsModel(
+                                provedor: provedor, keychain: keychain, preferences: preferences,
+                                recordSpend: recorder
+                            ))
                                 .onDisappear { refreshID = UUID() }
                         } label: {
                             LabeledContent(provedor.displayName, value: keychain.hasKey(for: provedor) ? "Conectado" : "Sem chave")
@@ -54,6 +60,14 @@ struct SettingsView: View {
             }
             .onChange(of: defaultProvider) { _, provedor in setDefault(provedor) }
             .onAppear { defaultProvider = preferences.defaultVoice?.provedor ?? .vozIphone }
+        }
+    }
+
+    /// Registro de gasto das amostras no `GenerationStore`, se houver.
+    private var recorder: (@Sendable (Provedor, String?, Int, ChunkCost) async throws -> Void)? {
+        guard let generations else { return nil }
+        return { provedor, modelo, caracteres, cost in
+            try await generations.recordSpend(provedor: provedor, modelo: modelo, caracteres: caracteres, cost: cost)
         }
     }
 

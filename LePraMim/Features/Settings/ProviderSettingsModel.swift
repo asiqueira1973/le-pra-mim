@@ -11,6 +11,14 @@ final class ProviderSettingsModel {
     private let catalog: ProviderCatalog
     private let directory: ProviderDirectory
     private let preferences: Preferences
+    private let providers: SpeechProviders
+    /// Grava o gasto da amostra (R10) — o `GenerationStore.recordSpend` no app.
+    private let recordSpend: (@Sendable (Provedor, String?, Int, ChunkCost) async throws -> Void)?
+    private let samplePlayer = SamplePlayer()
+    /// Gerando a amostra agora.
+    private(set) var isGeneratingSample = false
+    /// Arquivo da última amostra, apagado quando vem outra.
+    private var lastSampleURL: URL?
 
     /// Chave mascarada (`••••a1B2`), nula sem chave.
     private(set) var maskedKey: String?
@@ -26,8 +34,11 @@ final class ProviderSettingsModel {
 
     /// Cria o estado para o provedor, lendo o que já está gravado.
     init(provedor: Provedor, keychain: KeychainStore = KeychainStore(), catalog: ProviderCatalog = ProviderCatalog(),
-         directory: ProviderDirectory = ProviderDirectory(), preferences: Preferences = Preferences()) {
+         directory: ProviderDirectory = ProviderDirectory(), preferences: Preferences = Preferences(),
+         recordSpend: (@Sendable (Provedor, String?, Int, ChunkCost) async throws -> Void)? = nil) {
         self.provedor = provedor
+        self.providers = SpeechProviders(keychain: keychain, directory: directory)
+        self.recordSpend = recordSpend
         self.keychain = keychain
         self.catalog = catalog
         self.directory = directory
@@ -115,6 +126,36 @@ final class ProviderSettingsModel {
             fillDefaults()
         } catch {
             errorMessage = Self.message(for: error, provedor: provedor)
+        }
+    }
+
+    /// "Gerar amostra" (T13, critério 8.5): sintetiza a frase S1 com o modelo
+    /// e a voz escolhidos, toca e registra o gasto como `RegistroGasto` (R10).
+    /// - Returns: o arquivo gerado (nulo se falhou; o erro vai para `errorMessage`).
+    @discardableResult
+    func generateSample(play: Bool = true) async -> URL? {
+        guard let voiceID = config.voiceID, !isGeneratingSample else { return nil }
+        isGeneratingSample = true
+        defer { isGeneratingSample = false }
+        errorMessage = nil
+        let text = VoiceSampler.sampleText
+        let target = FileManager.default.temporaryDirectory.appending(path: "amostra-\(provedor.rawValue)-\(UUID().uuidString)")
+        do {
+            let provider = try providers.make(provedor, config: config)
+            let audio = try await provider.synthesize(text, context: SynthesisContext(
+                voiceID: voiceID, model: config.modelID, language: nil, previousText: nil, nextText: nil,
+                outputURLWithoutExtension: target
+            ))
+            let cost = Estimates.gastoDoTrecho(caracteres: text.count, provedor: provedor, modelo: config.modelID)
+            try await recordSpend?(provedor, config.modelID, text.count, cost)
+            if play { try? samplePlayer.play(audio.fileURL) }
+            // Só a última amostra fica no diretório temporário.
+            if let previous = lastSampleURL { try? FileManager.default.removeItem(at: previous) }
+            lastSampleURL = audio.fileURL
+            return audio.fileURL
+        } catch {
+            errorMessage = Self.message(for: error, provedor: provedor)
+            return nil
         }
     }
 

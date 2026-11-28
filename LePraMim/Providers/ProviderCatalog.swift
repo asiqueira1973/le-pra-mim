@@ -86,11 +86,13 @@ struct ProviderCatalog: Sendable {
 struct ProviderDirectory: Sendable {
     let gemini: GeminiClient
     let elevenLabs: ElevenLabsClient
+    let openAI: OpenAIClient
 
     /// Cria os clientes com a configuração de rede informada.
     init(configuration: @autoclosure () -> URLSessionConfiguration = .ephemeral) {
         gemini = GeminiClient(configuration: configuration())
         elevenLabs = ElevenLabsClient(configuration: configuration())
+        openAI = OpenAIClient(configuration: configuration())
     }
 
     /// Valida a chave com a chamada da tabela 13.4.
@@ -99,9 +101,8 @@ struct ProviderDirectory: Sendable {
         switch provedor {
         case .gemini: try await gemini.validateKey(secret)
         case .elevenlabs: _ = try await elevenLabs.credits(secret: secret)
+        case .openai: try await openAI.validateKey(secret)
         case .vozIphone: break
-        // Sem cliente até o spike da P1 (8.6): recusa em vez de aceitar qualquer chave.
-        case .openai: throw ProviderError.respostaInvalida
         }
     }
 
@@ -116,7 +117,10 @@ struct ProviderDirectory: Sendable {
             async let voices = elevenLabs.listVoices(secret: secret)
             async let credits = elevenLabs.credits(secret: secret)
             return try await CatalogSnapshot(models: models, voices: voices, credits: credits, savedAt: date)
-        case .vozIphone, .openai:
+        case .openai:
+            let models = try await openAI.listModels(secret: secret)
+            return CatalogSnapshot(models: models, voices: OpenAIVoices.voices, credits: nil, savedAt: date)
+        case .vozIphone:
             return CatalogSnapshot(models: [], voices: [], credits: nil, savedAt: date)
         }
     }
@@ -126,15 +130,17 @@ struct ProviderDirectory: Sendable {
         switch provedor {
         case .gemini: GeminiClient.defaultModel(from: models)
         case .elevenlabs: ElevenLabsClient.defaultModel(from: models)
-        case .vozIphone, .openai: models.first
+        case .openai: OpenAIClient.defaultModel(from: models)
+        case .vozIphone: models.first
         }
     }
 
-    /// Voz padrão (R16): Gemini Kore; ElevenLabs a primeira da conta.
+    /// Voz padrão (R16): Gemini Kore; OpenAI marin; ElevenLabs a primeira da conta.
     static func defaultVoice(_ provedor: Provedor, from voices: [Voice]) -> Voice? {
         switch provedor {
         case .gemini: voices.first { $0.id == GeminiVoices.defaultVoice } ?? voices.first
-        case .elevenlabs, .vozIphone, .openai: voices.first
+        case .openai: voices.first { $0.id == OpenAIVoices.defaultVoice } ?? voices.first
+        case .elevenlabs, .vozIphone: voices.first
         }
     }
 }

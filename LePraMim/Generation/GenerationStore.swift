@@ -156,6 +156,15 @@ actor GenerationStore: ModelActor {
         return generations.filter { $0.status == .gerando }.map(\.id)
     }
 
+    /// Registra o gasto de uma amostra de voz de provedor pago (R10,
+    /// critério 8.5). A voz do iPhone não gera registro.
+    func recordSpend(provedor: Provedor, modelo: String?, caracteres: Int, cost: ChunkCost) throws {
+        guard provedor.isPaid else { return }
+        modelContext.insert(RegistroGasto(provedor: provedor, modelo: modelo, caracteres: caracteres,
+                                          custoEstimadoUsd: cost.usd, creditosEstimados: cost.creditos, agora: clock.now))
+        try modelContext.save()
+    }
+
     /// "Remover áudio" (seção 7.4): apaga do disco os arquivos dos trechos e
     /// depois a geração (trechos em cascata). O texto do item permanece.
     func removeAudio(itemID: UUID) throws {
