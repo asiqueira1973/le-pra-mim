@@ -52,9 +52,19 @@ final class NowPlayingBridge {
         ]
         if let source { info[MPMediaItemPropertyArtist] = source }
         if let cover, let image = UIImage(data: cover) {
-            info[MPMediaItemPropertyArtwork] = MPMediaItemArtwork(boundsSize: image.size) { _ in image }
+            info[MPMediaItemPropertyArtwork] = Self.artwork(for: image)
         }
         MPNowPlayingInfoCenter.default().nowPlayingInfo = info
+    }
+
+    /// Monta a capa da tela de bloqueio. Fica fora do `MainActor` porque o iOS
+    /// chama o bloco da capa numa fila de fundo; herdando o ator, o Swift 6
+    /// derrubaria o app (crash de 28/11/2026).
+    /// - Parameter image: capa já decodificada.
+    /// - Returns: o artwork que devolve a mesma imagem em qualquer tamanho.
+    nonisolated private static func artwork(for image: UIImage) -> MPMediaItemArtwork {
+        nonisolated(unsafe) let image = image
+        return MPMediaItemArtwork(boundsSize: image.size) { @Sendable _ in image }
     }
 
     /// Limpa a tela de bloqueio.
