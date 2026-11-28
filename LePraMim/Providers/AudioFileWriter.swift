@@ -54,7 +54,9 @@ final class AudioFileWriter {
             AVFormatIDKey: kAudioFormatMPEG4AAC,
             AVSampleRateKey: sampleRate,
             AVNumberOfChannelsKey: 1,
-            AVEncoderBitRateKey: Self.bitRate
+            AVEncoderBitRateKey: Self.bitRate,
+            // Taxa constante: em VBR o codificador passa de 80 kbps (R17).
+            AVEncoderBitRateStrategyKey: AVAudioBitRateStrategy_Constant
         ]
         try? FileManager.default.removeItem(at: url)
         try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)

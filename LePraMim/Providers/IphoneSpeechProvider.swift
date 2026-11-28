@@ -26,6 +26,8 @@ struct IphoneSpeechProvider: SpeechProvider {
     /// - Throws: `AudioWriteError.semAudio` se o sintetizador não produzir nada;
     ///   timeout vira `ProviderError.instavel`, que a R8 repete.
     func synthesize(_ text: String, context: SynthesisContext) async throws -> SynthesizedAudio {
+        // Texto sem nenhum caractere útil não vira áudio mudo (R2).
+        guard text.contains(where: { !$0.isWhitespace }) else { throw AudioWriteError.semAudio }
         let url = context.outputURLWithoutExtension.appendingPathExtension(FormatoAudio.m4a.rawValue)
         let voice = AVSpeechSynthesisVoice(identifier: context.voiceID)
             ?? IphoneVoices.best(for: context.language)
