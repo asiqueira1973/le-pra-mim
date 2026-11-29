@@ -1,12 +1,14 @@
 import SwiftUI
 
-/// T1 — Boas-vindas (critério 8.10, copy O1). Aparece só no primeiro uso.
+/// T1 — Boas-vindas (critério 8.10, copy O1): página 1 da apresentação do
+/// primeiro uso (épico 8.15). Sem `onStart`, não mostra o botão (a
+/// apresentação tem o seu).
 /// Animação de abertura pedida pelo responsável de produto (pedidos-do-produto):
 /// "clean e suave" — barras de onda sonora monocromáticas que respiram devagar e
 /// o texto entrando em sequência. Sem gradiente decorativo (seção 16). Com
 /// "Reduzir movimento", tudo aparece parado.
 struct WelcomeView: View {
-    let onStart: () -> Void
+    var onStart: (() -> Void)?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var step = 0
 
@@ -45,16 +47,11 @@ struct WelcomeView: View {
                     .font(.largeTitle.weight(.bold))
                     .opacity(visible(1) ? 1 : 0)
                     .offset(y: visible(1) ? 0 : 8)
-                Text("Transforme artigos e documentos em áudio.")
+                Text(OnboardingContent.pages[0].text)
                     .font(.title2)
                     .opacity(visible(2) ? 1 : 0)
                     .offset(y: visible(2) ? 0 : 8)
-                Text("Use a voz do iPhone de graça ou conecte sua chave da OpenAI, do Gemini ou da ElevenLabs.")
-                    .font(.body)
-                    .foregroundStyle(.secondary)
-                    .opacity(visible(3) ? 1 : 0)
-                    .offset(y: visible(3) ? 0 : 8)
-                Text("Seus textos ficam no seu iPhone.")
+                Text(OnboardingContent.privacyLine)
                     .font(.body)
                     .foregroundStyle(.secondary)
                     .opacity(visible(3) ? 1 : 0)
@@ -63,13 +60,15 @@ struct WelcomeView: View {
             .multilineTextAlignment(.center)
             .padding(.horizontal, 32)
             Spacer()
-            Button(action: onStart) {
-                Text("Começar").frame(maxWidth: .infinity)
+            if let onStart {
+                Button(action: onStart) {
+                    Text(OnboardingContent.start).frame(maxWidth: .infinity)
+                }
+                .primaryAction()
+                .padding(.horizontal, 24)
+                .padding(.bottom, 24)
+                .opacity(visible(4) ? 1 : 0)
             }
-            .primaryAction()
-            .padding(.horizontal, 24)
-            .padding(.bottom, 24)
-            .opacity(visible(4) ? 1 : 0)
         }
     }
 

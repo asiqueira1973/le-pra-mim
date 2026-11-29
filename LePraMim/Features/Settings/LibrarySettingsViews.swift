@@ -152,6 +152,7 @@ enum AboutCopy {
 /// T21 — Sobre: o que o app faz, "traga sua própria voz de IA", versão,
 /// repositório e créditos de terceiros.
 struct AboutView: View {
+    @State private var showOnboarding = false
     /// Versão do Info.plist.
     private var version: String {
         let short = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0"
@@ -172,6 +173,7 @@ struct AboutView: View {
                 .padding(.vertical, 4)
             }
             Section {
+                Button(OnboardingContent.replay) { showOnboarding = true }
                 LabeledContent("Versão", value: version)
                 if let url = URL(string: "https://github.com/asiqueira1973/le-pra-mim") {
                     Link("Código no GitHub", destination: url)
@@ -191,6 +193,9 @@ struct AboutView: View {
             }
         }
         .listStyle(.insetGrouped)
+        .fullScreenCover(isPresented: $showOnboarding) {
+            OnboardingView { showOnboarding = false }
+        }
         .navigationTitle("Sobre o Lê pra Mim")
         .navigationBarTitleDisplayMode(.inline)
     }

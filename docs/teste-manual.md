@@ -88,5 +88,12 @@ Itens que dependem de aparelho, rede ou outro app (spec, seção 22). Marque com
 - [ ] Apagar um item da fila pela Biblioteca: ele some do cartão.
 - [ ] No carro (CarPlay ou Bluetooth): próximo/anterior trocam de item.
 
+## Épico 8.15 — Apresentação
+- [ ] Apagar o app e instalar de novo pelo TestFlight: aparece a apresentação; as 5 páginas passam arrastando para o lado e com "Continuar"; "Começar" na última leva à Biblioteca; reabrir o app não mostra de novo.
+- [ ] "Pular" na página 2 leva direto à Biblioteca.
+- [ ] Ajustes > Sobre > "Ver apresentação" abre as 5 páginas de novo.
+- [ ] Com "Reduzir movimento" ligado: a onda fica parada e as páginas trocam sem animação.
+- [ ] Letras no maior tamanho (AX3): as páginas rolam, sem texto cortado.
+
 ## Épicos seguintes
 (adicionados a cada épico: geração com tela bloqueada em iOS 18 e 26, ligação no meio da reprodução, AirPlay, VoiceOver, chave revogada no meio da geração, 3 artigos por provedor para o preâmbulo do Gemini.)

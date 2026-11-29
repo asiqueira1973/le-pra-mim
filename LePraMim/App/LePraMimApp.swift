@@ -41,7 +41,7 @@ struct RootView: View {
         LibraryView(services: services)
             .preferredColorScheme(Self.scheme(services.appearance))
             .fullScreenCover(isPresented: $showWelcome) {
-                WelcomeView {
+                OnboardingView {
                     services.preferences.onboardingSeen = true
                     showWelcome = false
                 }

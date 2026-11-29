@@ -70,6 +70,7 @@ O cenário que define a arquitetura: **gerar um texto longo enquanto o app vai p
 15. Compartilhar a partir de outros apps (Substack, Medium, X, LinkedIn e quaisquer que mandem texto com link): a Share Extension aceita também texto e usa o primeiro link dele (R23). *(acrescentado em 28/11/2026)*
 16. Importar em lote um arquivo `.txt`/`.csv` com um link por linha: até 20 links por arquivo, cada um vira um item só com texto (R24). *(acrescentado em 28/11/2026)*
 17. Fila "Ouvir hoje": uma lista única de itens para ouvir em sequência (no trânsito, no transporte público), com "Tocar tudo" e "Limpar lista" (R25). *(acrescentado em 28/11/2026)*
+18. Apresentação de 5 páginas no primeiro uso, com as funcionalidades principais, e "Ver apresentação" em Ajustes > Sobre. *(acrescentado em 28/11/2026)*
 
 ### Fora
 | Item | Destino | Motivo / dependência |
@@ -319,7 +320,7 @@ Nenhum dado de seed. Primeiro uso começa com a Biblioteca vazia (estado vazio d
 
 ## 8. Épicos e critérios de aceite
 
-Ordem de implementação: 8.0 → 8.11, depois 8.12, 8.13 e 8.14 (acrescentados em 28/11/2026).
+Ordem de implementação: 8.0 → 8.11, depois 8.12, 8.13, 8.14 e 8.15 (acrescentados em 28/11/2026).
 
 ### 8.0 Guardrails e esqueleto do projeto
 **Objetivo:** projeto compilando, com guardrails ativos antes de qualquer feature.
@@ -424,7 +425,7 @@ Ordem de implementação: 8.0 → 8.11, depois 8.12, 8.13 e 8.14 (acrescentados 
 
 ### 8.10 Onboarding, exportação e polimento
 **Critérios de aceite:**
-- [ ] Primeiro uso mostra 1 tela de boas-vindas (copy O1) com "Começar"; não aparece de novo.
+- [ ] Primeiro uso mostra a apresentação (T1, copy O1–O6; 5 páginas desde o épico 8.15) com "Começar"; não aparece de novo.
 - [ ] Exportar áudio gera um `.m4a` único com título como nome de arquivo e abre a folha de compartilhamento (R15).
 - [ ] VoiceOver lê todos os controles do player com rótulo em português.
 - [ ] Dynamic Type até AX3 sem texto cortado na Biblioteca e no Player.
@@ -470,6 +471,15 @@ Ordem de implementação: 8.0 → 8.11, depois 8.12, 8.13 e 8.14 (acrescentados 
 - [ ] T24: reordenar arrastando, remover deslizando, "Limpar lista" com confirmação (OH6); limpar não apaga itens nem áudio.
 - [ ] Apagar ou arquivar tira o item da fila.
 
+### 8.15 Apresentação no primeiro uso *(acrescentado em 28/11/2026)*
+**Objetivo:** mostrar, na primeira abertura, o que o app faz: textos de qualquer lugar, sua própria voz de IA, Ouvir hoje e o player.
+**Fluxo:** primeira abertura → 5 páginas (O1–O5), arrastando para o lado ou com "Continuar" → "Começar" (ou "Pular" a qualquer momento) → Biblioteca. Ajustes > Sobre > "Ver apresentação" abre de novo.
+**Critérios de aceite:**
+- [ ] 5 páginas na ordem O1–O5, com a copy da seção 15; a página 1 é a boas-vindas com a onda animada.
+- [ ] "Pular" em todas as páginas menos a última; o botão principal é "Continuar" até a 4ª e "Começar" na 5ª.
+- [ ] Aparece só no primeiro uso; "Ver apresentação" no Sobre abre de novo, sem mudar mais nada.
+- [ ] Com "Reduzir movimento", nada se anima; em letras grandes (até AX3), as páginas rolam em vez de cortar o texto.
+
 ## 9. Fluxos principais ponta a ponta
 
 ### 9.1 Primeiro artigo sem chave
@@ -493,7 +503,7 @@ Menu de contexto → Gerar de novo com outra voz → escolhe voz → vê custo �
 
 | # | Tela | Mostra | Ações | Lê | Escreve |
 |---|---|---|---|---|---|
-| T1 | Boas-vindas | Nome, 3 frases do valor (O1) | Começar | — | UserDefaults |
+| T1 | Apresentação (primeiro uso) | 5 páginas (O1–O5); a 1 tem a onda animada | Pular, Continuar, Começar, arrastar para o lado | — | UserDefaults |
 | T2 | Biblioteca | Lista de itens (capa, título, domínio, duração, progresso, status de geração), filtros, busca, mini player | Abrir item, adicionar (+), arquivar, menu de contexto, Ajustes | ItemBiblioteca, GeracaoAudio | ItemBiblioteca |
 | T3 | Adicionar | Campo "Cole um link"; botões: colar, documento, com legenda embaixo (A1b) | Continuar, Cancelar | — | — |
 | T4 | Lendo a página | Indicador e domínio | Cancelar | — | — |
@@ -629,7 +639,12 @@ Tom: direto, frases curtas, sem exclamações de marketing. Conteúdo final, nã
 
 | ID | Onde | Texto |
 |---|---|---|
-| O1 | Boas-vindas | **Lê pra Mim** / Transforme artigos e documentos em áudio. / Use a voz do iPhone de graça ou conecte sua chave da OpenAI, do Gemini ou da ElevenLabs. / Seus textos ficam no seu iPhone. / [Começar] |
+| O1 | Apresentação, página 1 (boas-vindas) | **Lê pra Mim** / Transforme artigos e documentos em áudio, para ouvir quando não dá para ler. / Seus textos ficam no seu iPhone. *(revisada em 28/11/2026, épico 8.15: a frase das chaves foi para a O3)* |
+| O2 | Apresentação, página 2 | **Traga qualquer texto** / Cole um link, escolha um PDF, Word ou ePub, ou compartilhe direto do Safari, Substack, Medium, X e LinkedIn. Dá até para importar uma lista de links de uma vez. |
+| O3 | Apresentação, página 3 | **Traga sua própria voz de IA** / Comece de graça com a voz do iPhone. Para vozes mais naturais, conecte sua chave da OpenAI, do Google Gemini ou da ElevenLabs e pague direto ao provedor só o que usar. Não gostou? Gere de novo com outra voz. |
+| O4 | Apresentação, página 4 | **Ouvir hoje** / Monte a lista do dia e ouça tudo em sequência, no trânsito ou no transporte público, sem mexer no celular. |
+| O5 | Apresentação, página 5 | **Ouça do seu jeito** / Acompanhe o texto destacado enquanto ouve, mude a velocidade, exporte o áudio e compartilhe o link do artigo. |
+| O6 | Apresentação, botões | [Pular] · [Continuar] · [Começar] (na última) · "Ver apresentação" em Ajustes > Sobre |
 | V1 | Biblioteca vazia | **Nada para ouvir ainda** / Toque em + para colar um link ou escolher um documento. Você também pode compartilhar uma página do Safari com o Lê pra Mim. |
 | V2 | Arquivados vazio | Nenhum item arquivado. |
 | A1 | Adicionar — campo | Cole um link |
