@@ -147,4 +147,27 @@ final class PlayerControllerTests: XCTestCase {
         XCTAssertEqual(player.currentTime, 0, accuracy: 0.01)
         player.stop()
     }
+
+    /// Bug de 28/11/2026 (visto no aparelho): depois de ouvir até o fim,
+    /// "Tocar" não fazia nada. Agora recomeça do início. E o item que
+    /// terminou sai do mini player (`isFinished`).
+    func testPlayAfterEndRestartsFromBeginning() async throws {
+        let (env, itemID, chunks) = try await setUpGeneration()
+        for chunk in chunks { try await makeReady(env, chunk) }
+        let player = PlayerController(store: env.generations, library: env.library)
+        await player.load(itemID: itemID)
+        XCTAssertFalse(player.isFinished)
+
+        let deadline = Date().addingTimeInterval(6)
+        while player.isPlaying, Date() < deadline { try await Task.sleep(for: .milliseconds(50)) }
+        XCTAssertFalse(player.isPlaying)
+        XCTAssertTrue(player.isFinished, "terminou: o mini player some")
+
+        player.play()
+        XCTAssertTrue(player.isPlaying)
+        XCTAssertTrue(player.isAudioRunning)
+        XCTAssertEqual(player.currentTime, 0, accuracy: 0.05)
+        XCTAssertFalse(player.isFinished)
+        player.stop()
+    }
 }

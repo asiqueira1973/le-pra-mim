@@ -71,6 +71,9 @@ final class PlayerController {
     /// não diz "pausado" com som saindo).
     var isAudioRunning: Bool { player.rate > 0 }
 
+    /// O item foi ouvido até o fim e está parado (ainda igual a falso).
+    var isFinished: Bool { false }
+
     /// Há áudio na fila do `AVQueuePlayer`.
     var hasQueuedAudio: Bool { !player.items().isEmpty }
 
