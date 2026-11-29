@@ -91,6 +91,21 @@ final class PaidProvidersTests: XCTestCase {
         XCTAssertTrue(styled.contains("Não acrescente nada. Estilo: tom calmo.\nTEXTO:\nOi."))
     }
 
+    /// Bug de 28/11/2026 (visto no aparelho): o Gemini 3.8 lê o campo de texto
+    /// ao pé da letra (doc da Google: "strictly as a verbatim transcript"), e
+    /// o preâmbulo da R18 era lido em voz alta — e o destaque da transcrição
+    /// ficava adiantado. No 3.8 em diante vai só o texto do trecho.
+    func testGemini38SendsOnlyTheText() async throws {
+        let provider = gemini(style: "tom calmo") { _ in
+            .init(body: AudioFixtures.geminiResponse(audio: AudioFixtures.pcm(seconds: 0.5)))
+        }
+        _ = try await provider.synthesize("Uma noite destas.", context: try context(model: liteModel))
+        let json = try body(try XCTUnwrap(FakeURLProtocol.requests.first))
+        let contents = try XCTUnwrap(json["contents"] as? [[String: Any]])
+        let parts = try XCTUnwrap(contents.first?["parts"] as? [[String: Any]])
+        XCTAssertEqual(parts.first?["text"] as? String, "Uma noite destas.")
+    }
+
     /// Critério 8.6 / R8 / RK3: Gemini devolvendo texto em vez de áudio conta
     /// como 5xx — 3 novas tentativas (2 s, 6 s, 18 s) e então falha.
     func testGeminiTextInsteadOfAudioRetriesThenFails() async throws {
