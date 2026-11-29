@@ -23,6 +23,12 @@ final class PlayerController {
     /// Esperando o próximo trecho ficar pronto (G2).
     private(set) var isWaitingForChunk = false
     private(set) var rate = 1.0
+    /// Fila "Ouvir hoje" tocando agora (R25); nulo quando toca um item avulso.
+    private(set) var queueIDs: [UUID]?
+    /// Posição do item atual na fila.
+    private(set) var queueIndex = 0
+    /// Um item da fila começou (selo "Novo" e último tocado, nos serviços).
+    var onQueueItemStarted: ((UUID) -> Void)?
 
     private let store: GenerationStore
     private let library: LibraryRepository
@@ -50,12 +56,18 @@ final class PlayerController {
             play: { [weak self] in self?.play() },
             pause: { [weak self] in self?.pause() },
             skip: { [weak self] in self?.skip(by: $0) },
-            seek: { [weak self] in self?.seek(to: $0) }
+            seek: { [weak self] in self?.seek(to: $0) },
+            next: { [weak self] in Task { await self?.nextInQueue() } },
+            previous: { [weak self] in Task { await self?.previousInQueue() } }
         ))
     }
 
     /// Item carregado.
     var itemID: UUID? { snapshot?.itemID }
+
+    /// O `AVQueuePlayer` está de fato tocando (testes conferem que a tela
+    /// não diz "pausado" com som saindo).
+    var isAudioRunning: Bool { player.rate > 0 }
 
     /// Há áudio na fila do `AVQueuePlayer`.
     var hasQueuedAudio: Bool { !player.items().isEmpty }
@@ -75,6 +87,12 @@ final class PlayerController {
     /// Abre o item: lê os trechos, volta à posição salva (critério 8.8) e,
     /// se `autoplay`, começa a tocar assim que o trecho estiver pronto.
     func load(itemID: UUID, autoplay: Bool = true) async {
+        setQueue(nil)
+        await loadItem(itemID, autoplay: autoplay, fromStartIfFinished: false)
+    }
+
+    /// Carrega um item. Na fila, item já ouvido toca do início (R25).
+    private func loadItem(_ itemID: UUID, autoplay: Bool, fromStartIfFinished: Bool) async {
         if snapshot?.itemID != itemID {
             pause()
             player.removeAllItems()
@@ -84,7 +102,8 @@ final class PlayerController {
         guard let fresh = try? await store.playerSnapshot(itemID: itemID) else { return }
         apply(fresh)
         tracker = PlaybackTracker(state: fresh.state)
-        currentTime = min(fresh.position, timeline.endTime)
+        let fromStart = fromStartIfFinished && fresh.state == .concluido
+        currentTime = fromStart ? 0 : min(fresh.position, timeline.endTime)
         rebuildQueue(at: currentTime)
         if autoplay { play() }
     }
@@ -185,11 +204,85 @@ final class PlayerController {
 
     /// Fecha o player (troca de item): salva e limpa a tela de bloqueio.
     func stop() {
+        setQueue(nil)
         pause()
         player.removeAllItems()
         queuedIndices = []
         snapshot = nil
         nowPlaying.clear()
+    }
+
+    // MARK: - Fila "Ouvir hoje" (R25)
+
+    /// "Ouvir hoje · 2 de 5" (OH7), só quando a fila está tocando.
+    var queueLabel: String? {
+        guard let queueIDs, !queueIDs.isEmpty else { return nil }
+        return "Ouvir hoje · \(max(queueIndex, 0) + 1) de \(queueIDs.count)"
+    }
+
+    /// "Tocar tudo" ou tocar num item da T24: toca a fila a partir de `index`.
+    func playQueue(_ ids: [UUID], startAt index: Int = 0) async {
+        setQueue(ids)
+        await playQueueItem(from: index, step: 1)
+    }
+
+    /// Próximo item da fila (fim do item, fones, tela de bloqueio). No fim
+    /// da fila, para.
+    func nextInQueue() async {
+        guard queueIDs != nil else { return }
+        await playQueueItem(from: queueIndex + 1, step: 1)
+    }
+
+    /// Item anterior; passados 3 s do item, volta ao início dele.
+    func previousInQueue() async {
+        guard queueIDs != nil else { return }
+        if currentTime > 3 || queueIndex == 0 {
+            seek(to: 0)
+            return
+        }
+        await playQueueItem(from: queueIndex - 1, step: -1)
+    }
+
+    /// A fila mudou na T24 (reordenar, remover, limpar) enquanto toca.
+    func queueChanged(_ ids: [UUID]) {
+        guard let current = queueIDs else { return }
+        if ids.isEmpty {
+            setQueue(nil)
+            return
+        }
+        if let itemID, let index = ids.firstIndex(of: itemID) {
+            queueIndex = index
+        } else {
+            // O item atual saiu: o próximo é o que ocupou o lugar dele.
+            queueIndex = min(queueIndex, current.count) - 1 // pode ficar -1: o próximo é o 0
+        }
+        queueIDs = ids
+    }
+
+    /// Toca o primeiro item com áudio a partir de `start`, andando `step`.
+    /// Itens sem áudio (sem geração) são pulados.
+    private func playQueueItem(from start: Int, step: Int) async {
+        guard let ids = queueIDs else { return }
+        var index = start
+        while ids.indices.contains(index) {
+            if let fresh = try? await store.playerSnapshot(itemID: ids[index]), fresh.generation != nil {
+                queueIndex = index
+                await loadItem(ids[index], autoplay: true, fromStartIfFinished: true)
+                return
+            }
+            index += step
+        }
+        // Fim da fila: para no último item tocado.
+        isPlaying = false
+        isWaitingForChunk = false
+        updateNowPlaying()
+    }
+
+    /// Liga ou desliga o modo fila (e próximo/anterior na tela de bloqueio).
+    private func setQueue(_ ids: [UUID]?) {
+        queueIDs = ids
+        queueIndex = 0
+        nowPlaying.setQueueCommands(enabled: ids != nil)
     }
 
     // MARK: - Interno
@@ -271,6 +364,8 @@ final class PlayerController {
         if currentIndex >= timeline.chunks.count, timeline.isComplete {
             isPlaying = false
             if let state = tracker.reachedEnd() { savePosition(state: state) } else { savePosition(state: nil) }
+            // Na fila "Ouvir hoje", passa sozinho para o próximo item (R25).
+            if queueIDs != nil { Task { await self.nextInQueue() } }
         } else {
             isWaitingForChunk = true
         }

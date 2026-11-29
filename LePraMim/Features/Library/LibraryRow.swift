@@ -21,6 +21,10 @@ struct LibraryRow: Sendable, Equatable, Identifiable {
     let totalChunks: Int
     let provedor: Provedor?
     let isNew: Bool
+    /// Duração em segundos (real ou estimada) e se é a real, para somar a
+    /// fila "Ouvir hoje" (OH2).
+    var durationSeconds: Double = 0
+    var hasRealDuration = false
 
     /// Tem áudio para tocar (geração com ao menos um trecho pronto, ou em andamento).
     var hasAudio: Bool { generationStatus != nil }
@@ -50,6 +54,13 @@ struct LibraryQueries {
         return ((try? repository.items(filter: filter, search: search)) ?? []).map(row)
     }
 
+    /// Linhas da fila "Ouvir hoje", na ordem da fila (T24). Ids que não
+    /// existem mais são ignorados.
+    func rows(ids: [UUID]) -> [LibraryRow] {
+        let repository = LibraryRepository(context: ModelContext(container), clock: clock)
+        return ids.compactMap { try? repository.item(id: $0) }.filter { !$0.arquivado }.map(row)
+    }
+
     /// Linhas dos Arquivados (T19).
     func archivedRows() -> [LibraryRow] {
         let repository = LibraryRepository(context: ModelContext(container), clock: clock)
@@ -68,7 +79,8 @@ struct LibraryQueries {
             listenProgress: duration > 0 ? min(1, item.posicaoSegundos / duration) : 0,
             state: item.estadoLeitura, generationStatus: generation?.status,
             readyChunks: generation?.trechosProntos ?? 0, totalChunks: generation?.totalTrechos ?? 0,
-            provedor: generation?.provedor, isNew: badges.isNew(item.id)
+            provedor: generation?.provedor, isNew: badges.isNew(item.id),
+            durationSeconds: duration, hasRealDuration: realDuration != nil
         )
     }
 }

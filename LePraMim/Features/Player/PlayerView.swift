@@ -99,6 +99,11 @@ struct PlayerView: View {
     /// Título e fonte.
     private var header: some View {
         VStack(spacing: 4) {
+            if let queue = player.queueLabel {
+                Text(queue)
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(.white.opacity(0.6))
+            }
             Text(player.snapshot?.title ?? "")
                 .font(.headline)
                 .foregroundStyle(.white)
@@ -299,7 +304,7 @@ struct PlayerView: View {
         }
     }
 
-    /// Menu (…): Velocidade, Cancelar geração (em andamento), Gerar de novo com
+    /// Menu (…): Velocidade, Ouvir hoje (R25), Cancelar geração (em andamento), Gerar de novo com
     /// outra voz (R14), Exportar áudio (oculto para a voz do iPhone, R15),
     /// Compartilhar link e Detalhes.
     private var moreMenu: some View {
@@ -311,6 +316,13 @@ struct PlayerView: View {
             }
             if let status = player.snapshot?.generation?.status, status != .concluida {
                 Button("Cancelar geração", role: .destructive) { confirmCancel = true }
+            }
+            if let itemID = player.itemID {
+                if services.listenToday.contains(itemID) {
+                    Button(ListenTodayCopy.remove) { services.removeFromListenToday(itemID) }
+                } else {
+                    Button(ListenTodayCopy.add) { Task { review = await services.addToListenToday(itemID) } }
+                }
             }
             if player.snapshot?.generation != nil {
                 Button("Gerar de novo com outra voz") { regenerate() }

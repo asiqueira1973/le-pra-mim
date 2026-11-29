@@ -16,6 +16,10 @@ struct LibraryView: View {
     @State private var exported: ExportedFile?
     @State private var lastExport: URL?
     @State private var exportFailed = false
+    @State private var listenRows: [LibraryRow] = []
+    @State private var showListenToday = false
+    /// Revisar para confirmar o custo ao pôr na fila "Ouvir hoje" com voz paga.
+    @State private var listenReview: ReviewModel?
 
     /// Lista com estados vazio, carregando e itens.
     var body: some View {
@@ -29,6 +33,16 @@ struct LibraryView: View {
                     .listRowBackground(Color.clear)
                     .listRowInsets(EdgeInsets())
                 }
+                if !listenRows.isEmpty, filter == .todos, search.isEmpty {
+                    Section {
+                        ListenTodayCard(rows: listenRows, onOpen: { showListenToday = true }, onPlayAll: {
+                            Task {
+                                await services.playListenToday()
+                                showPlayer = true
+                            }
+                        })
+                    }
+                }
                 if !loaded {
                     ForEach(0..<5, id: \.self) { _ in LibrarySkeletonRow() }
                 } else {
@@ -40,6 +54,7 @@ struct LibraryView: View {
                                     .tint(.gray)
                             }
                             .contextMenu { LibraryContextMenu(row: row, services: services,
+                                                              onListenToday: { toggleListenToday(row) },
                                                               onRegenerate: { regenerate(row) },
                                                               onExport: { export(row) },
                                                               onDelete: { pendingDelete = row }) }
@@ -91,6 +106,18 @@ struct LibraryView: View {
                        onFinish: { _ in review = nil; services.libraryChanged() },
                        onAudioCreated: { itemID in review = nil; Task { await openPlayer(itemID) } })
         }
+        .sheet(item: $listenReview) { model in
+            ReviewView(model: model, library: services.library, generations: services.generations,
+                       enqueue: { await services.enqueue($0) },
+                       onFinish: { _ in listenReview = nil; services.libraryChanged() },
+                       onAudioCreated: { _ in listenReview = nil; services.libraryChanged() })
+        }
+        .sheet(isPresented: $showListenToday) {
+            ListenTodayView(services: services) {
+                showListenToday = false
+                showPlayer = true
+            }
+        }
         .fullScreenCover(isPresented: $showPlayer) {
             PlayerView(player: services.player, services: services)
         }
@@ -120,6 +147,7 @@ struct LibraryView: View {
     /// Recarrega as linhas (filtro e busca juntos).
     private func reload() {
         rows = services.queries.rows(filter: filter, search: search)
+        listenRows = services.queries.rows(ids: services.listenToday.ids)
         loaded = true
     }
 
@@ -131,6 +159,15 @@ struct LibraryView: View {
             services.badges.clear(row.id)
             services.libraryChanged()
             review = ReviewModel(item: item, regenerate: false)
+        }
+    }
+
+    /// "Adicionar ao Ouvir hoje" / "Remover do Ouvir hoje" (R25).
+    private func toggleListenToday(_ row: LibraryRow) {
+        if services.listenToday.contains(row.id) {
+            services.removeFromListenToday(row.id)
+        } else {
+            Task { listenReview = await services.addToListenToday(row.id) }
         }
     }
 
@@ -162,17 +199,23 @@ struct LibraryView: View {
     }
 }
 
-/// Menu de contexto do item (T2): Arquivar, Apagar, Gerar de novo com outra
+/// Menu de contexto do item (T2): Ouvir hoje (R25), Arquivar, Apagar, Gerar de novo com outra
 /// voz, Remover áudio, Compartilhar link e Exportar áudio (só quando a R15 permite).
 struct LibraryContextMenu: View {
     let row: LibraryRow
     let services: AppServices
+    let onListenToday: () -> Void
     let onRegenerate: () -> Void
     let onExport: () -> Void
     let onDelete: () -> Void
 
     /// Itens do menu.
     var body: some View {
+        if services.listenToday.contains(row.id) {
+            Button(action: onListenToday) { Label(ListenTodayCopy.remove, systemImage: "minus.circle") }
+        } else {
+            Button(action: onListenToday) { Label(ListenTodayCopy.add, systemImage: "text.badge.plus") }
+        }
         Button { services.setArchived(row.id, true) } label: { Label("Arquivar", systemImage: "archivebox") }
         if row.hasAudio {
             Button(action: onRegenerate) { Label("Gerar de novo com outra voz", systemImage: "waveform") }

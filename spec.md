@@ -69,6 +69,7 @@ O cenário que define a arquitetura: **gerar um texto longo enquanto o app vai p
 14. Repositório público no GitHub desde o primeiro commit, no mesmo padrão dos outros apps iOS da Dab Lab: README com telas, licença de leitura e estudo, CONTRIBUTING (issues sim, pull requests não), fechamento automático de PRs, avisos de terceiros e verificação de segredos (seção 18.2).
 15. Compartilhar a partir de outros apps (Substack, Medium, X, LinkedIn e quaisquer que mandem texto com link): a Share Extension aceita também texto e usa o primeiro link dele (R23). *(acrescentado em 28/11/2026)*
 16. Importar em lote um arquivo `.txt`/`.csv` com um link por linha: até 20 links por arquivo, cada um vira um item só com texto (R24). *(acrescentado em 28/11/2026)*
+17. Fila "Ouvir hoje": uma lista única de itens para ouvir em sequência (no trânsito, no transporte público), com "Tocar tudo" e "Limpar lista" (R25). *(acrescentado em 28/11/2026)*
 
 ### Fora
 | Item | Destino | Motivo / dependência |
@@ -318,7 +319,7 @@ Nenhum dado de seed. Primeiro uso começa com a Biblioteca vazia (estado vazio d
 
 ## 8. Épicos e critérios de aceite
 
-Ordem de implementação: 8.0 → 8.11, depois 8.12 e 8.13 (acrescentados em 28/11/2026).
+Ordem de implementação: 8.0 → 8.11, depois 8.12, 8.13 e 8.14 (acrescentados em 28/11/2026).
 
 ### 8.0 Guardrails e esqueleto do projeto
 **Objetivo:** projeto compilando, com guardrails ativos antes de qualquer feature.
@@ -455,6 +456,18 @@ Ordem de implementação: 8.0 → 8.11, depois 8.12 e 8.13 (acrescentados em 28/
 - [ ] Cada link vira um item `link` só com texto, sem gerar áudio (princípio 5), na ordem do arquivo; falhas são contadas e não param o lote.
 - [ ] Cancelar para depois do link em andamento; o que já entrou fica.
 
+### 8.14 Ouvir hoje *(acrescentado em 28/11/2026)*
+**Objetivo:** montar, antes de sair, uma lista de textos que tocam em sequência, sem mexer no celular no caminho.
+**Fluxo:** Biblioteca → menu do item (ou … do player) → "Adicionar ao Ouvir hoje" → cartão "Ouvir hoje" no topo da Biblioteca → "Tocar tudo" → no fim de cada item, o próximo começa sozinho.
+**Critérios de aceite:**
+- [ ] Uma única fila, guardada no App Group, sem mudar o schema; o item entra uma vez só, no fim.
+- [ ] Item sem áudio, ao entrar, gera com a voz padrão: voz do iPhone direto; voz paga abre a Revisar com o custo, e "Cancelar" deixa o item na fila "Sem áudio".
+- [ ] "Tocar tudo" toca na ordem; no fim de um item, passa ao próximo com áudio (itens sem geração são pulados); se o próximo ainda gera, espera (G2); no fim da fila, para.
+- [ ] Item já ouvido toca do início; os outros, da posição salva. Itens ouvidos continuam na fila.
+- [ ] Na tela de bloqueio e nos fones, próximo/anterior trocam de item só com a fila tocando.
+- [ ] T24: reordenar arrastando, remover deslizando, "Limpar lista" com confirmação (OH6); limpar não apaga itens nem áudio.
+- [ ] Apagar ou arquivar tira o item da fila.
+
 ## 9. Fluxos principais ponta a ponta
 
 ### 9.1 Primeiro artigo sem chave
@@ -500,6 +513,7 @@ Menu de contexto → Gerar de novo com outra voz → escolhe voz → vê custo �
 | T20 | Privacidade | Texto P-1 | — | — | — |
 | T21 | Sobre | Texto SO1 (o que o app faz e "traga sua própria voz de IA", 28/11/2026), versão, link do repositório, créditos (Readability.js, ZIPFoundation) | Abrir links | — | — |
 | T22 | Share Extension | "Salvo no Lê pra Mim" / erro | OK | — | Caixa de entrada do App Group |
+| T24 | Ouvir hoje (folha, R25) | Itens da fila na ordem, com estado (pronto, gerando, sem áudio, ouvido) | Tocar num item, Tocar tudo, arrastar, deslizar para remover, Limpar lista, OK | ItemBiblioteca, GeracaoAudio | — (a fila fica no App Group) |
 | T23 | Importar links (folha) | Quantidade de links, avisos de limite e de repetidos, progresso, resultado | Importar, Cancelar, OK | ItemBiblioteca (urlOrigem) | ItemBiblioteca |
 
 ## 11. Regras de negócio
@@ -530,6 +544,7 @@ Menu de contexto → Gerar de novo com outra voz → escolhe voz → vê custo �
 | R22 | Idioma | Detectado com `NLLanguageRecognizer` sobre os primeiros 2.000 caracteres; confiança < 0,6 → nulo, trata como pt-BR | `Import/LanguageDetector` |
 | R23 | Link no Compartilhar | A extensão aceita URL, página do Safari e texto; de texto, usa o primeiro link `http(s)` (detector de links do sistema), sem pontuação final; R1 se aplica no processamento | `Shared/SharedLinkExtractor` |
 | R24 | Lista de links | Arquivo `.txt`/`.csv` é lista de links quando todas as linhas não vazias são um link (em `.txt`, a linha inteira; em `.csv`, a primeira coluna, respeitando aspas, com uma linha de cabeçalho aceita). Até 20 links novos por arquivo (os primeiros do arquivo, depois de pular os que já estão na biblioteca); repetidos depois da R1 contam uma vez; links já na biblioteca (mesmo `urlOrigem`) são pulados. Um link por vez; item salvo mesmo com texto curto (E3, como no Compartilhar); falha conta e segue | `Import/LinkListParser`, `Import/BatchImporter` |
+| R25 | Ouvir hoje | Uma única fila de ids de itens, em ordem, no `UserDefaults` do App Group (sem mudar o schema). Entrar: no fim, sem duplicar; item sem geração gera com a voz padrão (voz do iPhone direto, voz paga pela Revisar com custo). Tocar: na ordem; item já ouvido do início, os outros da posição salva; no fim de um item, o próximo com geração (G2 se ainda gera); no fim da fila, para. Próximo/anterior no centro de controle só com a fila tocando; "anterior" depois de 3 s volta ao início do item. Itens ouvidos ficam na fila. Apagar ou arquivar tira da fila; "Limpar lista" só esvazia a fila | `Data/ListenTodayStore`, `Player/PlayerController`, `Features/ListenToday` |
 
 O que **não** é automático: o app nunca troca de provedor sozinho quando um falha; nunca gera áudio sem a pessoa tocar em "Criar áudio"; nunca apaga áudio por falta de espaço.
 
@@ -648,6 +663,14 @@ Tom: direto, frases curtas, sem exclamações de marketing. Conteúdo final, nã
 | B4 | Importar links — botão | Importar |
 | B5 | Importar links — progresso | Importando <i> de <n>… |
 | B6 | Importar links — resultado | <k> itens importados. <f> links não abriram. (1 item importado. 1 link não abriu.) — a segunda frase só aparece quando há falha |
+| OH1 | Cartão e título da T24 | Ouvir hoje |
+| OH2 | Subtítulo do cartão | <n> itens · <m> min (1 item · …); "cerca de <m> min" quando falta áudio |
+| OH3 | Botão | Tocar tudo |
+| OH4 | Menus | Adicionar ao Ouvir hoje / Remover do Ouvir hoje |
+| OH5 | Botão da T24 | Limpar lista |
+| OH6 | Confirmação | Limpar a lista Ouvir hoje? Os itens continuam na Biblioteca. [Limpar] [Cancelar] |
+| OH7 | Player tocando a fila | Ouvir hoje · <n> de <total> |
+| OH8 | Item da T24 sem áudio | Sem áudio |
 | N1 | Notificação | Geração pausada: <titulo> |
 | SH1 | Share — sucesso | Salvo no Lê pra Mim |
 | SH2 | Share — erro | Não foi possível salvar. Abra o Lê pra Mim e cole o link. |

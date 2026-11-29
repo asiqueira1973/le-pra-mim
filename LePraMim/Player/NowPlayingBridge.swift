@@ -12,6 +12,9 @@ final class NowPlayingBridge {
         let pause: @MainActor () -> Void
         let skip: @MainActor (Double) -> Void
         let seek: @MainActor (Double) -> Void
+        /// Próximo e anterior da fila "Ouvir hoje" (R25).
+        let next: @MainActor () -> Void
+        let previous: @MainActor () -> Void
     }
 
     private var installed = false
@@ -34,8 +37,17 @@ final class NowPlayingBridge {
             MainActor.assumeIsolated { handlers.seek(time) }
             return .success
         }
-        center.nextTrackCommand.isEnabled = false
-        center.previousTrackCommand.isEnabled = false
+        center.nextTrackCommand.addTarget { _ in MainActor.assumeIsolated { handlers.next() }; return .success }
+        center.previousTrackCommand.addTarget { _ in MainActor.assumeIsolated { handlers.previous() }; return .success }
+        setQueueCommands(enabled: false)
+    }
+
+    /// Próximo/anterior só valem com a fila "Ouvir hoje" tocando (R25); com
+    /// eles ligados, o sistema troca ±15 s por faixa anterior/próxima.
+    func setQueueCommands(enabled: Bool) {
+        let center = MPRemoteCommandCenter.shared()
+        center.nextTrackCommand.isEnabled = enabled
+        center.previousTrackCommand.isEnabled = enabled
     }
 
     /// Atualiza o que a tela de bloqueio mostra: título, fonte e capa do item,

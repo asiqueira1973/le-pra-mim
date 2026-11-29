@@ -20,6 +20,8 @@ final class AppServices {
     private var didLaunch = false
 
     let preferences = Preferences()
+    /// Fila "Ouvir hoje" (R25).
+    let listenToday = ListenTodayStore()
     /// Muda a cada alteração da biblioteca, para as listas recarregarem.
     private(set) var libraryVersion = 0
 
@@ -82,6 +84,8 @@ final class AppServices {
         if !didLaunch {
             didLaunch = true
             _ = try? await generations.removeOrphanGenerations()
+            // Itens apagados ou arquivados por fora saem da fila (R25).
+            listenToday.prune(keeping: Set(((try? library.activeItems()) ?? []).map(\.id)))
             _ = try? AudioJanitor(context: ModelContext(container), audio: AudioStorage()).sweep()
             try? await queue.resumeOnLaunch()
             await restoreLastPlayed()
@@ -160,6 +164,7 @@ final class AppServices {
         await cancelGeneration(of: itemID)
         if let item = try? library.item(id: itemID) { try? library.delete(item) }
         badges.clear(itemID)
+        removeFromListenToday(itemID)
         if preferences.lastPlayedItemID == itemID { preferences.lastPlayedItemID = nil }
         libraryChanged()
     }
@@ -176,6 +181,64 @@ final class AppServices {
         guard let item = try? library.item(id: itemID) else { return }
         if archived { try? library.archive(item) } else { try? library.unarchive(item) }
         if archived, player.itemID == itemID { player.stop() }
+        if archived { removeFromListenToday(itemID) }
+        libraryChanged()
+    }
+
+    // MARK: - Ouvir hoje (R25)
+
+    /// "Adicionar ao Ouvir hoje": entra na fila; sem áudio, gera com a voz
+    /// padrão (voz do iPhone direto; voz paga devolve a Revisar para confirmar).
+    /// - Returns: a revisão a mostrar, se a voz padrão for paga.
+    func addToListenToday(_ itemID: UUID) async -> ReviewModel? {
+        let adder = ListenTodayAdder(store: listenToday, library: library, generations: generations)
+        let outcome = try? await adder.add(itemID)
+        player.queueChanged(listenToday.ids)
+        libraryChanged()
+        switch outcome {
+        case .generating(let generationID):
+            await enqueue(generationID)
+            return nil
+        case .confirm(let review):
+            return review
+        case .hasAudio, nil:
+            return nil
+        }
+    }
+
+    /// "Remover do Ouvir hoje" (e ao apagar ou arquivar).
+    func removeFromListenToday(_ itemID: UUID) {
+        guard listenToday.contains(itemID) else { return }
+        listenToday.remove(itemID)
+        player.queueChanged(listenToday.ids)
+        libraryChanged()
+    }
+
+    /// Reordenar na T24.
+    func moveListenToday(fromOffsets source: IndexSet, toOffset destination: Int) {
+        listenToday.move(fromOffsets: source, toOffset: destination)
+        player.queueChanged(listenToday.ids)
+        libraryChanged()
+    }
+
+    /// "Limpar lista" (OH6): os itens ficam na Biblioteca com o áudio.
+    func clearListenToday() {
+        listenToday.clear()
+        player.queueChanged([])
+        libraryChanged()
+    }
+
+    /// "Tocar tudo" ou tocar num item da T24.
+    func playListenToday(startAt index: Int = 0) async {
+        let ids = listenToday.ids
+        guard ids.indices.contains(index) else { return }
+        let wasPlaying = player.isPlaying
+        await player.playQueue(ids, startAt: index)
+        if let current = player.itemID {
+            badges.clear(current)
+            preferences.lastPlayedItemID = current
+        }
+        player.setRate(wasPlaying ? player.rate : preferences.defaultRate)
         libraryChanged()
     }
 

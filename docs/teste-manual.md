@@ -78,5 +78,15 @@ Itens que dependem de aparelho, rede ou outro app (spec, seção 22). Marque com
 - [ ] Cancelar no meio: o que já entrou fica.
 - [ ] Planilha exportada como `.csv` com os links na primeira coluna e cabeçalho: abre a T23.
 
+## Épico 8.14 — Ouvir hoje
+- [ ] Menu de um item com áudio → "Adicionar ao Ouvir hoje" → aparece o cartão "Ouvir hoje · 1 item · <m> min" no topo da Biblioteca.
+- [ ] Item sem áudio com a voz do iPhone como padrão → entra na fila e começa a gerar ("Gerando parte n de m").
+- [ ] Com voz padrão paga (Gemini): item sem áudio abre a Revisar com o custo; Cancelar deixa o item na fila com "Sem áudio".
+- [ ] "Tocar tudo" com 3 itens curtos e tela bloqueada: no fim de cada um, o próximo começa sozinho; o player mostra "Ouvir hoje · 2 de 3".
+- [ ] Tela de bloqueio e fones (AirPods: duplo toque) pulam para o próximo item; o anterior volta.
+- [ ] T24: arrastar muda a ordem; deslizar remove; "Limpar lista" pede confirmação e os itens continuam na Biblioteca com o áudio.
+- [ ] Apagar um item da fila pela Biblioteca: ele some do cartão.
+- [ ] No carro (CarPlay ou Bluetooth): próximo/anterior trocam de item.
+
 ## Épicos seguintes
 (adicionados a cada épico: geração com tela bloqueada em iOS 18 e 26, ligação no meio da reprodução, AirPlay, VoiceOver, chave revogada no meio da geração, 3 artigos por provedor para o preâmbulo do Gemini.)
