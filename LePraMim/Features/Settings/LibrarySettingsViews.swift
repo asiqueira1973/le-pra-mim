@@ -195,6 +195,7 @@ struct AboutView: View {
         .listStyle(.insetGrouped)
         .fullScreenCover(isPresented: $showOnboarding) {
             OnboardingView { showOnboarding = false }
+                .preferredColorScheme(RootView.scheme(Preferences().appearance))
         }
         .navigationTitle("Sobre o Lê pra Mim")
         .navigationBarTitleDisplayMode(.inline)

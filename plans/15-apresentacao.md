@@ -3,7 +3,7 @@
 Pedido e aprovado pelo responsável de produto em 28/11/2026 ("pode seguir no 8.15 com as 5 páginas"), depois do teste no aparelho.
 
 ## O que muda
-- A T1, que era uma tela de boas-vindas, vira uma apresentação de 5 páginas (`TabView` paginado), com "Pular" em todas e "Continuar" até a última, onde o botão vira "Começar".
+- A T1, que era uma tela de boas-vindas, vira uma apresentação de 5 páginas (`TabView` paginado), com "Pular" em todas menos a última e "Continuar" até a última, onde o botão vira "Começar".
 - A página 1 é a boas-vindas de hoje, com a onda animada. As páginas 2 a 5 têm um ícone grande do sistema, monocromático, um título e um texto.
 - Aparece só no primeiro uso (`onboardingSeen`). "Ver apresentação" em Ajustes > Sobre abre de novo.
 - Com "Reduzir movimento", nada se anima: a onda fica parada e as páginas trocam sem transição.
@@ -29,3 +29,12 @@ Pedido e aprovado pelo responsável de produto em 28/11/2026 ("pode seguir no 8.
 
 ## Verificação
 `scripts/verify.sh` limpo, subagente verificador, gitleaks, depois um build no TestFlight.
+
+## Depois do verificador (28/11/2026)
+Não houve nada bloqueante. Os pontos menores foram resolvidos assim:
+- voltar à página 1 não repete a animação de entrada;
+- a apresentação aberta pelo Sobre segue a aparência escolhida no app;
+- a página 1 tem folga embaixo para os pontos de página não cobrirem o texto;
+- "Pular" fica escondido do VoiceOver na última página;
+- o título da página 1 vem do conteúdo;
+- o teste passou a conferir a copy completa de todas as páginas.

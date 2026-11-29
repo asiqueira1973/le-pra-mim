@@ -20,6 +20,7 @@ struct OnboardingView: View {
                     .frame(minHeight: 44)
                     .opacity(OnboardingContent.isLast(index) ? 0 : 1)
                     .disabled(OnboardingContent.isLast(index))
+                    .accessibilityHidden(OnboardingContent.isLast(index))
             }
             TabView(selection: $index) {
                 ForEach(OnboardingContent.pages) { page in

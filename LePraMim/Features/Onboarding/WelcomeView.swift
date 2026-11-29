@@ -23,6 +23,8 @@ struct WelcomeView: View {
         }
         .background(Color(uiColor: .systemBackground))
         .task {
+            // Voltar à página 1 na apresentação não repete a entrada.
+            guard step == 0 else { return }
             if reduceMotion {
                 step = 4
                 return
@@ -43,7 +45,7 @@ struct WelcomeView: View {
                 .padding(.bottom, 40)
                 .opacity(visible(0) ? 1 : 0)
             VStack(spacing: 16) {
-                Text("Lê pra Mim")
+                Text(OnboardingContent.pages[0].title)
                     .font(.largeTitle.weight(.bold))
                     .opacity(visible(1) ? 1 : 0)
                     .offset(y: visible(1) ? 0 : 8)
@@ -68,6 +70,9 @@ struct WelcomeView: View {
                 .padding(.horizontal, 24)
                 .padding(.bottom, 24)
                 .opacity(visible(4) ? 1 : 0)
+            } else {
+                // Na apresentação, folga para os pontos de página não cobrirem o texto.
+                Color.clear.frame(height: 48)
             }
         }
     }
