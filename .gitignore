@@ -22,3 +22,6 @@ handoff-claude-design/
 *.cer
 *.mobileprovision
 secrets/
+
+# Ficha da loja: tem contato e decisões internas (não vai para o repositório público)
+app-store/app-store-connect-le-pra-mim.md
