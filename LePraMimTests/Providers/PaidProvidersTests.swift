@@ -43,10 +43,12 @@ final class PaidProvidersTests: XCTestCase {
 
     /// Critério 8.6 / R17: PCM 24 kHz/16 bit/mono puro vira `.m4a` AAC mono.
     /// A requisição vai ao host oficial com a chave só no header e o texto
-    /// com o preâmbulo da R18.
+    /// com o preâmbulo da R18 — que, desde a revisão de 28/11/2026, só vale
+    /// para modelos anteriores ao 3.8 (aqui, a prévia 3.1).
     func testGeminiRawPCMBecomesM4AWithPreamble() async throws {
+        let olderModel = "gemini-3.1-flash-tts-preview"
         let provider = gemini { _ in .init(body: AudioFixtures.geminiResponse(audio: AudioFixtures.pcm(seconds: 0.5))) }
-        let audio = try await provider.synthesize("Uma noite destas.", context: try context(model: liteModel))
+        let audio = try await provider.synthesize("Uma noite destas.", context: try context(model: olderModel))
 
         XCTAssertEqual(audio.format, .m4a)
         XCTAssertEqual(audio.durationSeconds, 0.5, accuracy: 0.1)
@@ -57,7 +59,7 @@ final class PaidProvidersTests: XCTestCase {
         let request = try XCTUnwrap(FakeURLProtocol.requests.first)
         XCTAssertEqual(request.httpMethod, "POST")
         XCTAssertEqual(request.url?.absoluteString,
-                       "https://generativelanguage.googleapis.com/v1beta/models/\(liteModel):generateContent")
+                       "https://generativelanguage.googleapis.com/v1beta/models/\(olderModel):generateContent")
         XCTAssertEqual(request.value(forHTTPHeaderField: "x-goog-api-key"), testSecret)
         let json = try body(request)
         let contents = try XCTUnwrap(json["contents"] as? [[String: Any]])

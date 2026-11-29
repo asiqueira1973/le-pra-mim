@@ -32,7 +32,7 @@ struct GeminiProvider: SpeechProvider {
     func synthesize(_ text: String, context: SynthesisContext) async throws -> SynthesizedAudio {
         guard let model = context.model else { throw ProviderError.modeloIndisponivel }
         let body = try JSONSerialization.data(withJSONObject: Self.requestBody(
-            text: text, voice: context.voiceID, language: context.language, style: styleInstructions
+            text: text, voice: context.voiceID, language: context.language, style: styleInstructions, model: model
         ))
         let path = "/v1beta/models/\(model):generateContent"
         let (data, _) = try await client.http.send("POST", path: path, authHeader: GeminiClient.authHeader,
@@ -61,10 +61,19 @@ struct GeminiProvider: SpeechProvider {
         return Locale(identifier: "pt_BR").localizedString(forLanguageCode: code)?.lowercased() ?? "português do Brasil"
     }
 
-    /// Corpo da requisição (seção 13.2).
-    static func requestBody(text: String, voice: String, language: String?, style: String) -> [String: Any] {
-        [
-            "contents": [["parts": [["text": prompt(text: text, language: language, style: style)]]]],
+    /// O modelo lê o campo de texto ao pé da letra (Gemini 3.8 em diante, doc
+    /// da Google de 28/11/2026): nada de preâmbulo, senão ele é falado.
+    static func readsTextVerbatim(_ model: String) -> Bool {
+        !GeminiClient.version(model).lexicographicallyPrecedes([3, 8])
+    }
+
+    /// Corpo da requisição (seção 13.2). No 3.8 em diante vai só o trecho
+    /// (R18 revisada); nos modelos anteriores, o preâmbulo da R18.
+    static func requestBody(text: String, voice: String, language: String?, style: String,
+                            model: String) -> [String: Any] {
+        let content = readsTextVerbatim(model) ? text : prompt(text: text, language: language, style: style)
+        return [
+            "contents": [["parts": [["text": content]]]],
             "generationConfig": [
                 "responseModalities": ["AUDIO"],
                 "speechConfig": ["voiceConfig": ["prebuiltVoiceConfig": ["voiceName": voice]]]
