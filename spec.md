@@ -59,7 +59,7 @@ O cenário que define a arquitetura: **gerar um texto longo enquanto o app vai p
 4. Revisar antes de salvar: título, fonte, duração estimada, voz, custo estimado, editar texto, detalhes da importação.
 5. Gerar áudio com 4 provedores: voz do iPhone, OpenAI, Google Gemini, ElevenLabs (OpenAI condicionado à pergunta P1).
 6. Configurar chave por provedor (Keychain), validar a chave, escolher modelo e voz, ouvir amostra.
-7. Biblioteca com busca, filtros (todos / não ouvidos / em andamento / concluídos), ordenação, arquivar e apagar.
+7. Biblioteca com busca, filtros (Todos / Não ouvidos / Ouvindo / Concluídos — "Ouvindo" no lugar de "Em andamento", que cortava na tela, 28/11/2026), ordenação, arquivar e apagar.
 8. Player com mini player, tela cheia, transcrição sincronizada por frase, velocidade 0,75×–2×, pular ±15 s, AirPlay, controles na tela de bloqueio, retomada da posição.
 9. Geração resumível em trechos, com retomada automática ao reabrir o app.
 10. Tela de Uso: tempo ouvido e gasto estimado por provedor.

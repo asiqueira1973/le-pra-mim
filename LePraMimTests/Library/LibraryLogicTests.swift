@@ -34,7 +34,7 @@ final class LibraryLogicTests: XCTestCase {
         XCTAssertEqual(try env.library.items(filter: .emAndamento, search: "MACHADO").map(\.titulo), ["Dom Casmurro"])
         XCTAssertEqual(try env.library.items(filter: .todos, search: "memorias").map(\.titulo), ["Memórias Póstumas"])
         XCTAssertTrue(try env.library.items(filter: .concluidos, search: "").isEmpty)
-        XCTAssertEqual(LibraryFilter.allCases.map(\.title), ["Todos", "Não ouvidos", "Em andamento", "Concluídos"])
+        XCTAssertEqual(LibraryFilter.allCases.map(\.title), ["Todos", "Não ouvidos", "Ouvindo", "Concluídos"])
     }
 
     /// Arquivar não apaga; desarquivar volta à Biblioteca (seção 7.4, T19).

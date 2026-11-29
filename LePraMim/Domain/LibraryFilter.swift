@@ -12,7 +12,7 @@ enum LibraryFilter: String, CaseIterable, Identifiable, Sendable {
         switch self {
         case .todos: "Todos"
         case .naoOuvidos: "Não ouvidos"
-        case .emAndamento: "Em andamento"
+        case .emAndamento: "Ouvindo"
         case .concluidos: "Concluídos"
         }
     }
