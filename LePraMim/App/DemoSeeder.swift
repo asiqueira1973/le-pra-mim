@@ -59,6 +59,9 @@ enum DemoSeeder {
                                                                    modelo: "gemini-3.8-flash-lite-tts"))
         try? await store.recordSpend(provedor: .elevenlabs, modelo: "eleven_multilingual_v2", caracteres: 2_700,
                                      cost: ChunkCost(usd: nil, creditos: 2_700))
+        // Ouvir hoje (R25): três itens na fila, um ainda sem áudio.
+        services.listenToday.clear()
+        [casmurro, created[1], created[0]].forEach { services.listenToday.add($0.id) }
         services.preferences.lastPlayedItemID = casmurro.id
         await services.player.load(itemID: casmurro.id, autoplay: false)
         services.libraryChanged()
