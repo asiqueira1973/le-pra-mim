@@ -27,8 +27,11 @@ struct ListenTodayAdder {
     func add(_ itemID: UUID) async throws -> Outcome? {
         guard let item = try library.item(id: itemID) else { return nil }
         store.add(itemID)
-        guard item.geracao == nil else { return .hasAudio }
-        let review = ReviewModel(item: item, regenerate: false, keys: keys, preferences: preferences)
+        // Geração que falhou sem nenhum trecho pronto não é áudio: gera de novo
+        // (pela troca de voz, que substitui a falha no trecho 0, R14).
+        let failedEmpty = item.geracao.map { $0.status == .falhou && $0.trechosProntos == 0 } ?? false
+        guard item.geracao == nil || failedEmpty else { return .hasAudio }
+        let review = ReviewModel(item: item, regenerate: failedEmpty, keys: keys, preferences: preferences)
         guard review.voice.provedor == .vozIphone else { return .confirm(review) }
         guard let created = try await review.createAudio(library: library, generations: generations) else { return nil }
         return .generating(created.generation)

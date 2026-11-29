@@ -671,6 +671,7 @@ Tom: direto, frases curtas, sem exclamações de marketing. Conteúdo final, nã
 | OH6 | Confirmação | Limpar a lista Ouvir hoje? Os itens continuam na Biblioteca. [Limpar] [Cancelar] |
 | OH7 | Player tocando a fila | Ouvir hoje · <n> de <total> |
 | OH8 | Item da T24 sem áudio | Sem áudio |
+| OH9 | Deslizar na T24 | Remover |
 | N1 | Notificação | Geração pausada: <titulo> |
 | SH1 | Share — sucesso | Salvo no Lê pra Mim |
 | SH2 | Share — erro | Não foi possível salvar. Abra o Lê pra Mim e cole o link. |

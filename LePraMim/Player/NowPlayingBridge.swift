@@ -42,12 +42,15 @@ final class NowPlayingBridge {
         setQueueCommands(enabled: false)
     }
 
-    /// Próximo/anterior só valem com a fila "Ouvir hoje" tocando (R25); com
-    /// eles ligados, o sistema troca ±15 s por faixa anterior/próxima.
+    /// Próximo/anterior só valem com a fila "Ouvir hoje" tocando (R25). A
+    /// tela de bloqueio prefere ±15 s quando os dois estão ligados, então ±15 s
+    /// desligam enquanto a fila toca.
     func setQueueCommands(enabled: Bool) {
         let center = MPRemoteCommandCenter.shared()
         center.nextTrackCommand.isEnabled = enabled
         center.previousTrackCommand.isEnabled = enabled
+        center.skipForwardCommand.isEnabled = !enabled
+        center.skipBackwardCommand.isEnabled = !enabled
     }
 
     /// Atualiza o que a tela de bloqueio mostra: título, fonte e capa do item,

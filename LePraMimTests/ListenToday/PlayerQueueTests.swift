@@ -192,4 +192,33 @@ final class PlayerQueueTests: XCTestCase {
         XCTAssertEqual(started, [first, second])
         player.stop()
     }
+
+    /// Próximo item ainda gerando: o player espera (G2) e continua sozinho
+    /// quando o trecho 0 dele fica pronto.
+    func testWaitsForNextItemStillGenerating() async throws {
+        let env = try DataTestEnvironment()
+        let first = try await makeItem(env, "Primeiro", ready: true)
+        let second = try await makeItem(env, "Segundo", ready: false)
+        let request = GenerationRequest(provedor: .vozIphone, modelo: nil, vozId: "v", vozNome: "Voz",
+                                        custoEstimadoMin: nil, custoEstimadoMax: nil, creditosEstimados: nil)
+        let generationID = try await env.generations.createGeneration(
+            itemID: second, request: request, chunks: Chunker.chunk("Uma frase curta.", limit: 200)
+        )
+        try await env.generations.setGenerating(generationID)
+        let player = PlayerController(store: env.generations, library: env.library)
+
+        await player.playQueue([first, second])
+        try await wait { player.itemID == second }
+        XCTAssertEqual(player.itemID, second)
+        XCTAssertFalse(player.isAudioRunning)
+        XCTAssertTrue(player.isPreparing)
+
+        let chunk = try XCTUnwrap(try ModelContext(env.container).fetch(FetchDescriptor<Trecho>())
+            .first { $0.geracao?.id == generationID })
+        try await env.generations.skipChunk(chunk.id)
+        await player.refresh()
+        XCTAssertTrue(player.isPlaying)
+        XCTAssertTrue(player.isAudioRunning)
+        player.stop()
+    }
 }

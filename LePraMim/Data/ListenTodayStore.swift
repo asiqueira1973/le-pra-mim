@@ -39,8 +39,11 @@ struct ListenTodayStore {
         save(list)
     }
 
-    /// Reordenar pela posição na tela da T24 (ainda igual ao `move` comum).
+    /// Reordenar pela posição na tela da T24: aplica o arrasto à lista que a
+    /// tela mostra e grava essa ordem (ids escondidos — apagados ou
+    /// arquivados — saem), para a posição na tela e na fila baterem.
     func move(visible: [UUID], fromOffsets source: IndexSet, toOffset destination: Int) {
+        save(visible)
         move(fromOffsets: source, toOffset: destination)
     }
 

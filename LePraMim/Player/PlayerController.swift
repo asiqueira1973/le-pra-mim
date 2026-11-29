@@ -25,8 +25,10 @@ final class PlayerController {
     private(set) var rate = 1.0
     /// Fila "Ouvir hoje" tocando agora (R25); nulo quando toca um item avulso.
     private(set) var queueIDs: [UUID]?
-    /// Posição do item atual na fila.
-    private(set) var queueIndex = 0
+    /// Posição do item atual na fila (nula se ele saiu da fila).
+    private var queueIndex: Int?
+    /// Posição do próximo item a tocar.
+    private var nextIndex = 0
     /// Um item da fila começou (selo "Novo" e último tocado, nos serviços).
     var onQueueItemStarted: ((UUID) -> Void)?
 
@@ -214,36 +216,46 @@ final class PlayerController {
 
     // MARK: - Fila "Ouvir hoje" (R25)
 
-    /// "Ouvir hoje · 2 de 5" (OH7), só quando a fila está tocando.
+    /// "Ouvir hoje · 2 de 5" (OH7), só quando o item tocando é da fila.
     var queueLabel: String? {
-        guard let queueIDs, !queueIDs.isEmpty else { return nil }
-        return "Ouvir hoje · \(max(queueIndex, 0) + 1) de \(queueIDs.count)"
+        guard let queueIDs, let queueIndex, queueIDs.indices.contains(queueIndex) else { return nil }
+        return "Ouvir hoje · \(queueIndex + 1) de \(queueIDs.count)"
     }
 
     /// "Tocar tudo" ou tocar num item da T24: toca a fila a partir de `index`.
+    /// Sem nenhum item com áudio dali em diante, não mexe no que já toca.
     func playQueue(_ ids: [UUID], startAt index: Int = 0) async {
+        guard let target = await playableIndex(in: ids, from: index, step: 1) else { return }
         setQueue(ids)
-        await playQueueItem(from: index, step: 1)
+        await startQueueItem(at: target)
     }
 
     /// Próximo item da fila (fim do item, fones, tela de bloqueio). No fim
-    /// da fila, para.
+    /// da fila, para e sai do modo fila.
     func nextInQueue() async {
-        guard queueIDs != nil else { return }
-        await playQueueItem(from: queueIndex + 1, step: 1)
-    }
-
-    /// Item anterior; passados 3 s do item, volta ao início dele.
-    func previousInQueue() async {
-        guard queueIDs != nil else { return }
-        if currentTime > 3 || queueIndex == 0 {
-            seek(to: 0)
-            return
+        guard let ids = queueIDs else { return }
+        if let target = await playableIndex(in: ids, from: nextIndex, step: 1) {
+            await startQueueItem(at: target)
+        } else {
+            endQueue()
         }
-        await playQueueItem(from: queueIndex - 1, step: -1)
     }
 
-    /// A fila mudou na T24 (reordenar, remover, limpar) enquanto toca.
+    /// Item anterior; passados 3 s do item, ou sem anterior com áudio, volta
+    /// ao início do item atual.
+    func previousInQueue() async {
+        guard let ids = queueIDs else { return }
+        let start = (queueIndex ?? nextIndex) - 1
+        if currentTime <= 3, let target = await playableIndex(in: ids, from: start, step: -1) {
+            await startQueueItem(at: target)
+        } else {
+            seek(to: 0)
+        }
+    }
+
+    /// A fila mudou na T24 (reordenar, remover, limpar) enquanto toca. O item
+    /// atual continua; se ele saiu da fila, o próximo é o primeiro item que
+    /// vinha depois dele e continua na fila.
     func queueChanged(_ ids: [UUID]) {
         guard let current = queueIDs else { return }
         if ids.isEmpty {
@@ -252,36 +264,58 @@ final class PlayerController {
         }
         if let itemID, let index = ids.firstIndex(of: itemID) {
             queueIndex = index
+            nextIndex = index + 1
         } else {
-            // O item atual saiu: o próximo é o que ocupou o lugar dele.
-            queueIndex = min(queueIndex, current.count) - 1 // pode ficar -1: o próximo é o 0
+            queueIndex = nil
+            let following = current[min(nextIndex, current.count)...].first(where: ids.contains)
+            nextIndex = following.flatMap { ids.firstIndex(of: $0) } ?? ids.count
         }
         queueIDs = ids
     }
 
-    /// Toca o primeiro item com áudio a partir de `start`, andando `step`.
-    /// Itens sem áudio (sem geração) são pulados.
-    private func playQueueItem(from start: Int, step: Int) async {
-        guard let ids = queueIDs else { return }
+    /// Primeiro índice com áudio tocável a partir de `start`, andando `step`.
+    /// Item sem geração, ou com geração pausada/falha sem nenhum trecho
+    /// pronto, é pulado.
+    private func playableIndex(in ids: [UUID], from start: Int, step: Int) async -> Int? {
         var index = start
         while ids.indices.contains(index) {
-            if let fresh = try? await store.playerSnapshot(itemID: ids[index]), fresh.generation != nil {
-                queueIndex = index
-                await loadItem(ids[index], autoplay: true, fromStartIfFinished: true)
-                return
+            if let fresh = try? await store.playerSnapshot(itemID: ids[index]), Self.isPlayable(fresh) {
+                return index
             }
             index += step
         }
-        // Fim da fila: para no último item tocado.
-        isPlaying = false
+        return nil
+    }
+
+    /// Tem áudio ou ainda vai ter (gerando, na fila, troca de voz).
+    private static func isPlayable(_ snapshot: PlayerSnapshot) -> Bool {
+        guard let generation = snapshot.generation else { return false }
+        if snapshot.replacing || snapshot.chunks.contains(where: \.isReady) { return true }
+        return [.gerando, .pendente, .concluida].contains(generation.status)
+    }
+
+    /// Toca o item da fila na posição `index`.
+    private func startQueueItem(at index: Int) async {
+        guard let ids = queueIDs, ids.indices.contains(index) else { return }
+        queueIndex = index
+        nextIndex = index + 1
+        await loadItem(ids[index], autoplay: true, fromStartIfFinished: true)
+        onQueueItemStarted?(ids[index])
+    }
+
+    /// Fim da fila: para de verdade e sai do modo fila.
+    private func endQueue() {
+        pause()
         isWaitingForChunk = false
+        setQueue(nil)
         updateNowPlaying()
     }
 
     /// Liga ou desliga o modo fila (e próximo/anterior na tela de bloqueio).
     private func setQueue(_ ids: [UUID]?) {
         queueIDs = ids
-        queueIndex = 0
+        queueIndex = nil
+        nextIndex = 0
         nowPlaying.setQueueCommands(enabled: ids != nil)
     }
 

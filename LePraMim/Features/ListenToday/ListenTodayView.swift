@@ -14,12 +14,9 @@ struct ListenTodayView: View {
     var body: some View {
         NavigationStack {
             List {
-                ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in
+                ForEach(rows) { row in
                     Button {
-                        Task {
-                            await services.playListenToday(startAt: index)
-                            onPlay()
-                        }
+                        Task { if await services.playListenToday(from: row.id) { onPlay() } }
                     } label: {
                         VStack(alignment: .leading, spacing: 2) {
                             LibraryRowView(row: row)
@@ -29,13 +26,17 @@ struct ListenTodayView: View {
                         }
                     }
                     .foregroundStyle(Color.primary)
+                    // Item sem áudio não toca: tocar nele não pode abrir outro item.
+                    .disabled(!row.hasAudio)
+                    .swipeActions(edge: .trailing) {
+                        Button(ListenTodayCopy.removeShort, role: .destructive) {
+                            services.removeFromListenToday(row.id)
+                            reload()
+                        }
+                    }
                 }
                 .onMove { source, destination in
-                    services.moveListenToday(fromOffsets: source, toOffset: destination)
-                    reload()
-                }
-                .onDelete { offsets in
-                    offsets.map { rows[$0].id }.forEach(services.removeFromListenToday)
+                    services.moveListenToday(visible: rows.map(\.id), fromOffsets: source, toOffset: destination)
                     reload()
                 }
             }
@@ -52,10 +53,7 @@ struct ListenTodayView: View {
                 }
                 ToolbarItem(placement: .bottomBar) {
                     Button {
-                        Task {
-                            await services.playListenToday()
-                            onPlay()
-                        }
+                        Task { if await services.playListenToday() { onPlay() } }
                     } label: {
                         Label(ListenTodayCopy.playAll, systemImage: "play.fill")
                     }

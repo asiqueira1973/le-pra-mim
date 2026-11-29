@@ -6,6 +6,8 @@ enum ListenTodayCopy {
     static let playAll = "Tocar tudo"
     static let add = "Adicionar ao Ouvir hoje"
     static let remove = "Remover do Ouvir hoje"
+    /// OH9: deslizar na T24 (o botão do sistema diria "Apagar").
+    static let removeShort = "Remover"
     static let clear = "Limpar lista"
     static let clearConfirmation = "Limpar a lista Ouvir hoje? Os itens continuam na Biblioteca."
     static let noAudio = "Sem áudio"
@@ -46,7 +48,6 @@ struct ListenTodayCard: View {
             }
             .buttonStyle(.plain)
             .accessibilityElement(children: .combine)
-            .accessibilityHint("Abre a lista")
             Button(action: onPlayAll) {
                 Label(ListenTodayCopy.playAll, systemImage: "play.fill")
                     .font(.subheadline.weight(.semibold))

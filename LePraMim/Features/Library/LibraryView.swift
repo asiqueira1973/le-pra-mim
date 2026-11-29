@@ -36,10 +36,7 @@ struct LibraryView: View {
                 if !listenRows.isEmpty, filter == .todos, search.isEmpty {
                     Section {
                         ListenTodayCard(rows: listenRows, onOpen: { showListenToday = true }, onPlayAll: {
-                            Task {
-                                await services.playListenToday()
-                                showPlayer = true
-                            }
+                            Task { if await services.playListenToday() { showPlayer = true } }
                         })
                     }
                 }

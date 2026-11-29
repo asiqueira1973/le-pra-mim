@@ -61,6 +61,7 @@ final class AppServices {
             events: events
         )
         events.services = self
+        player.onQueueItemStarted = { [weak self] in self?.queueItemStarted($0) }
         background.onExpiration = { [weak self] in
             guard let self else { return }
             Task { await self.queue.suspendForBackgroundExpiry() }
@@ -214,9 +215,9 @@ final class AppServices {
         libraryChanged()
     }
 
-    /// Reordenar na T24.
-    func moveListenToday(fromOffsets source: IndexSet, toOffset destination: Int) {
-        listenToday.move(fromOffsets: source, toOffset: destination)
+    /// Reordenar na T24, pela lista que a tela mostra.
+    func moveListenToday(visible: [UUID], fromOffsets source: IndexSet, toOffset destination: Int) {
+        listenToday.move(visible: visible, fromOffsets: source, toOffset: destination)
         player.queueChanged(listenToday.ids)
         libraryChanged()
     }
@@ -228,17 +229,25 @@ final class AppServices {
         libraryChanged()
     }
 
-    /// "Tocar tudo" ou tocar num item da T24.
-    func playListenToday(startAt index: Int = 0) async {
+    /// "Tocar tudo" (sem item) ou tocar num item da T24.
+    /// - Returns: se a fila começou a tocar (algum item tinha áudio).
+    @discardableResult
+    func playListenToday(from itemID: UUID? = nil) async -> Bool {
         let ids = listenToday.ids
-        guard ids.indices.contains(index) else { return }
+        let index = itemID.flatMap { ids.firstIndex(of: $0) } ?? 0
+        guard ids.indices.contains(index) else { return false }
         let wasPlaying = player.isPlaying
         await player.playQueue(ids, startAt: index)
-        if let current = player.itemID {
-            badges.clear(current)
-            preferences.lastPlayedItemID = current
-        }
+        guard player.queueIDs != nil else { return false }
         player.setRate(wasPlaying ? player.rate : preferences.defaultRate)
+        return true
+    }
+
+    /// Cada item que a fila começa a tocar perde o selo "Novo" e vira o
+    /// último tocado (reabre no mini player).
+    private func queueItemStarted(_ itemID: UUID) {
+        badges.clear(itemID)
+        preferences.lastPlayedItemID = itemID
         libraryChanged()
     }
 
