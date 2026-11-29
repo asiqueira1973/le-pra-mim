@@ -73,6 +73,21 @@ final class ReviewModelTests: XCTestCase {
         XCTAssertEqual(try ModelContext(env.container).fetchCount(FetchDescriptor<GeracaoAudio>()), 0)
     }
 
+    /// R26 (28/11/2026, pedido após teste no aparelho): a voz usada no "Criar
+    /// áudio" vira a sugestão do próximo texto.
+    func testCreateAudioRemembersVoiceForNextText() async throws {
+        let env = try DataTestEnvironment()
+        let prefs = try preferences()
+        let keys = FakeKeys(connected: [.gemini])
+        let leda = VoiceSelection(provedor: .gemini, modelo: "gemini-3.8-flash-lite-tts", vozId: "Leda", vozNome: "Leda")
+        let first = ReviewModel(document: DemoContent.domCasmurro, keys: keys, preferences: prefs, clock: env.clock)
+        first.selectVoice(leda)
+        _ = try await first.createAudio(library: env.library, generations: env.generations)
+
+        let next = ReviewModel(document: DemoContent.domCasmurro, keys: keys, preferences: prefs, clock: env.clock)
+        XCTAssertEqual(next.voice, leda)
+    }
+
     /// Critério 8.3: "Criar áudio" cria item + geração pendente com os trechos
     /// da R5 e o custo estimado.
     func testCreateAudioCreatesItemGenerationAndChunks() async throws {

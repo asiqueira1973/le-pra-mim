@@ -165,6 +165,8 @@ final class ReviewModel {
             } else {
                 generationID = try await generations.createGeneration(itemID: item.id, request: request, chunks: chunks)
             }
+            // A voz usada vira a sugestão do próximo texto (R26).
+            preferences.defaultVoice = voice
             return (item.id, generationID)
         } catch {
             // Só o item recém-criado é desfeito; item que já existia fica.
