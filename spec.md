@@ -640,7 +640,7 @@ Tom: direto, frases curtas, sem exclamações de marketing. Conteúdo final, nã
 | ID | Onde | Texto |
 |---|---|---|
 | O1 | Apresentação, página 1 (boas-vindas) | **Lê pra Mim** / Transforme artigos e documentos em áudio, para ouvir quando não dá para ler. / Seus textos ficam no seu iPhone. *(revisada em 28/11/2026, épico 8.15: a frase das chaves foi para a O3)* |
-| O2 | Apresentação, página 2 | **Traga qualquer texto** / Cole um link, escolha um PDF, Word ou ePub, ou compartilhe direto do Safari, Substack, Medium, X e LinkedIn. Dá até para importar uma lista de links de uma vez. |
+| O2 | Apresentação, página 2 | **Traga qualquer texto** / Cole um link, escolha um PDF, Word ou arquivo de texto, ou compartilhe direto do Safari, Substack, Medium, X e LinkedIn. Dá até para importar uma lista de links de uma vez. *(28/11/2026: "ePub" trocado por "arquivo de texto" — o app não importa ePub, seção 3)* |
 | O3 | Apresentação, página 3 | **Traga sua própria voz de IA** / Comece de graça com a voz do iPhone. Para vozes mais naturais, conecte sua chave da OpenAI, do Google Gemini ou da ElevenLabs e pague direto ao provedor só o que usar. Não gostou? Gere de novo com outra voz. |
 | O4 | Apresentação, página 4 | **Ouvir hoje** / Monte a lista do dia e ouça tudo em sequência, no trânsito ou no transporte público, sem mexer no celular. |
 | O5 | Apresentação, página 5 | **Ouça do seu jeito** / Acompanhe o texto destacado enquanto ouve, mude a velocidade, exporte o áudio e compartilhe o link do artigo. |

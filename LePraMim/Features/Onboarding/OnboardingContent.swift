@@ -21,7 +21,7 @@ enum OnboardingContent {
         OnboardingPage(id: 0, symbol: nil, title: "Lê pra Mim",
                        text: "Transforme artigos e documentos em áudio, para ouvir quando não dá para ler."),
         OnboardingPage(id: 1, symbol: "doc.text.magnifyingglass", title: "Traga qualquer texto",
-                       text: "Cole um link, escolha um PDF, Word ou ePub, ou compartilhe direto do Safari, Substack, "
+                       text: "Cole um link, escolha um PDF, Word ou arquivo de texto, ou compartilhe direto do Safari, Substack, "
                            + "Medium, X e LinkedIn. Dá até para importar uma lista de links de uma vez."),
         OnboardingPage(id: 2, symbol: "waveform", title: "Traga sua própria voz de IA",
                        text: "Comece de graça com a voz do iPhone. Para vozes mais naturais, conecte sua chave da "

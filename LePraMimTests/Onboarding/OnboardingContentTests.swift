@@ -25,7 +25,7 @@ final class OnboardingContentTests: XCTestCase {
     func testFullCopy() {
         XCTAssertEqual(OnboardingContent.pages.map(\.text), [
             "Transforme artigos e documentos em áudio, para ouvir quando não dá para ler.",
-            "Cole um link, escolha um PDF, Word ou ePub, ou compartilhe direto do Safari, Substack, Medium, X e "
+            "Cole um link, escolha um PDF, Word ou arquivo de texto, ou compartilhe direto do Safari, Substack, Medium, X e "
                 + "LinkedIn. Dá até para importar uma lista de links de uma vez.",
             "Comece de graça com a voz do iPhone. Para vozes mais naturais, conecte sua chave da OpenAI, do Google "
                 + "Gemini ou da ElevenLabs e pague direto ao provedor só o que usar. Não gostou? Gere de novo com outra voz.",

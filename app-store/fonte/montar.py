@@ -18,7 +18,7 @@ PECAS = [
      "Tudo em sequência, no trânsito ou no ônibus, sem tocar no celular."),
     ("03-sua-voz", "05-provedores", True, "Traga sua própria voz de IA",
      "Voz do iPhone de graça, ou sua chave da OpenAI, do Gemini ou da ElevenLabs. Sem assinatura."),
-    ("04-qualquer-texto", "02-adicionar", False, "Link, PDF, Word ou ePub",
+    ("04-qualquer-texto", "02-adicionar", False, "Link, PDF, Word ou texto",
      "Cole o link, escolha no Arquivos ou compartilhe do Safari, do Substack e do Medium."),
     ("05-custo", "03-revisar", True, "O custo aparece antes de gerar",
      "Duração e preço estimados para cada voz. A do iPhone é grátis."),

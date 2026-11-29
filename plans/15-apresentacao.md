@@ -12,7 +12,7 @@ Pedido e aprovado pelo responsável de produto em 28/11/2026 ("pode seguir no 8.
 | ID | Página | Título | Texto |
 |---|---|---|---|
 | O1 | 1 | Lê pra Mim | Transforme artigos e documentos em áudio, para ouvir quando não dá para ler. / Seus textos ficam no seu iPhone. |
-| O2 | 2 | Traga qualquer texto | Cole um link, escolha um PDF, Word ou ePub, ou compartilhe direto do Safari, Substack, Medium, X e LinkedIn. Dá até para importar uma lista de links de uma vez. |
+| O2 | 2 | Traga qualquer texto | Cole um link, escolha um PDF, Word ou arquivo de texto, ou compartilhe direto do Safari, Substack, Medium, X e LinkedIn. Dá até para importar uma lista de links de uma vez. |
 | O3 | 3 | Traga sua própria voz de IA | Comece de graça com a voz do iPhone. Para vozes mais naturais, conecte sua chave da OpenAI, do Google Gemini ou da ElevenLabs e pague direto ao provedor só o que usar. Não gostou? Gere de novo com outra voz. |
 | O4 | 4 | Ouvir hoje | Monte a lista do dia e ouça tudo em sequência, no trânsito ou no transporte público, sem mexer no celular. |
 | O5 | 5 | Ouça do seu jeito | Acompanhe o texto destacado enquanto ouve, mude a velocidade, exporte o áudio e compartilhe o link do artigo. |
