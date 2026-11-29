@@ -23,24 +23,32 @@ struct PlayerView: View {
         ZStack {
             background
             VStack(spacing: 16) {
-                HStack {
-                    Button { dismiss() } label: {
-                        Image(systemName: "chevron.down")
-                            .font(.title3.weight(.semibold))
-                            .frame(width: 44, height: 44)
+                // Arrastar para baixo fecha, só pelo topo (alça e título): na
+                // tela inteira o gesto roubava o arrasto da barra de progresso.
+                VStack(spacing: 16) {
+                    HStack {
+                        Button { dismiss() } label: {
+                            Image(systemName: "chevron.down")
+                                .font(.title3.weight(.semibold))
+                                .frame(width: 44, height: 44)
+                        }
+                        .foregroundStyle(.white)
+                        .accessibilityLabel("Fechar")
+                        Spacer()
+                        Capsule()
+                            .fill(.white.opacity(0.4))
+                            .frame(width: 36, height: 5)
+                            .accessibilityHidden(true)
+                        Spacer()
+                        Color.clear.frame(width: 44, height: 44)
                     }
-                    .foregroundStyle(.white)
-                    .accessibilityLabel("Fechar")
-                    Spacer()
-                    Capsule()
-                        .fill(.white.opacity(0.4))
-                        .frame(width: 36, height: 5)
-                        .accessibilityHidden(true)
-                    Spacer()
-                    Color.clear.frame(width: 44, height: 44)
+                    .padding(.top, 4)
+                    header
                 }
-                .padding(.top, 4)
-                header
+                .contentShape(Rectangle())
+                .gesture(DragGesture(minimumDistance: 40).onEnded { value in
+                    if value.translation.height > 120, abs(value.translation.width) < 80 { dismiss() }
+                })
                 generationBanner
                 transcriptView
                 progressBar
@@ -51,10 +59,6 @@ struct PlayerView: View {
             .padding(.bottom, 12)
         }
         .preferredColorScheme(.dark)
-        // Arrastar para baixo fecha (a T10 tem alça, como os apps de áudio do sistema).
-        .gesture(DragGesture(minimumDistance: 40).onEnded { value in
-            if value.translation.height > 120, abs(value.translation.width) < 80 { dismiss() }
-        })
         .alert("Cancelar a geração? O que já foi gerado será descartado. O valor já cobrado pelo provedor não volta.",
                isPresented: $confirmCancel) {
             Button("Cancelar geração", role: .destructive) { Task { await cancelGeneration() } }

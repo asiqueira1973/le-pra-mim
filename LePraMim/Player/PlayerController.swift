@@ -71,8 +71,10 @@ final class PlayerController {
     /// não diz "pausado" com som saindo).
     var isAudioRunning: Bool { player.rate > 0 }
 
-    /// O item foi ouvido até o fim e está parado (ainda igual a falso).
-    var isFinished: Bool { false }
+    /// O item foi ouvido até o fim e está parado: o mini player some.
+    var isFinished: Bool {
+        timeline.isComplete && timeline.endTime > 0 && !isPlaying && currentTime >= timeline.endTime - 0.25
+    }
 
     /// Há áudio na fila do `AVQueuePlayer`.
     var hasQueuedAudio: Bool { !player.items().isEmpty }
@@ -148,6 +150,11 @@ final class PlayerController {
     func play() {
         // Durante a troca de voz não volta para a voz antiga (R14).
         guard snapshot != nil, !isReplacing else { return }
+        // Ouvido até o fim: "Tocar" recomeça do início.
+        if isFinished {
+            currentTime = 0
+            rebuildQueue(at: 0)
+        }
         try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .spokenAudio)
         try? AVAudioSession.sharedInstance().setActive(true)
         if player.items().isEmpty {
@@ -349,7 +356,14 @@ final class PlayerController {
         }
         pendingOffset = nil
         enqueueChunks(from: index)
-        player.items().first?.seek(to: CMTime(seconds: offset, preferredTimescale: 600), completionHandler: nil)
+        seekCurrentItem(to: offset)
+    }
+
+    /// Leva o trecho atual ao deslocamento. Usa o `seek` do player, que vale
+    /// mesmo com o arquivo ainda carregando (o do item pode ser ignorado).
+    private func seekCurrentItem(to offset: Double) {
+        guard offset > 0 else { return }
+        player.seek(to: CMTime(seconds: offset, preferredTimescale: 600), toleranceBefore: .zero, toleranceAfter: .zero)
     }
 
     /// Acrescenta à fila os trechos prontos e consecutivos a partir de `start`.
@@ -371,7 +385,7 @@ final class PlayerController {
         let next = (queuedIndices.last.map { $0 + 1 }) ?? currentIndex
         enqueueChunks(from: next)
         if wasEmpty, let pending = pendingOffset, queuedIndices.first == pending.index {
-            player.items().first?.seek(to: CMTime(seconds: pending.offset, preferredTimescale: 600), completionHandler: nil)
+            seekCurrentItem(to: pending.offset)
             pendingOffset = nil
         }
     }

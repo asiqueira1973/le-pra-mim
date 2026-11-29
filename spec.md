@@ -403,6 +403,8 @@ Ordem de implementação: 8.0 → 8.11, depois 8.12, 8.13 e 8.14 (acrescentados 
 ### 8.8 Player e transcrição
 **Objetivo:** mini player, tela cheia, transcrição sincronizada, tela de bloqueio.
 **Critérios de aceite:**
+- [ ] Item ouvido até o fim: "Tocar" recomeça do início e o mini player sai do rodapé da Biblioteca (volta ao abrir o item). *(28/11/2026, teste no aparelho)*
+- [ ] Arrastar a barra de progresso leva o áudio à posição solta; o gesto de arrastar para fechar vale só no topo (alça e título). *(28/11/2026, teste no aparelho)*
 - [ ] Começa a tocar quando o trecho 0 está pronto; se o trecho seguinte ainda não estiver pronto, mostra "Gerando…" e continua sozinho quando ficar.
 - [ ] Barra de progresso usa a duração estimada total (R6) até a geração concluir, e a real depois.
 - [ ] A frase em reprodução fica destacada e a transcrição rola sozinha; tocar numa frase pula para ela (R20).

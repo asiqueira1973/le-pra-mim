@@ -82,7 +82,8 @@ struct LibraryView: View {
                 }
             }
             .safeAreaInset(edge: .bottom) {
-                if services.player.snapshot != nil {
+                // Item ouvido até o fim sai do rodapé; abrir o item de novo o traz de volta.
+                if services.player.snapshot != nil, !services.player.isFinished {
                     MiniPlayerView(player: services.player) { showPlayer = true }
                 }
             }
