@@ -26,6 +26,10 @@ O app é gratuito e **não tem servidor**. Não há conta, assinatura nem crédi
 - Player com transcrição sincronizada, velocidade de 0,75× a 2×, ±15 s, AirPlay e controles na tela de bloqueio.
 - Biblioteca com busca, filtros e arquivo; exportação do áudio em .m4a.
 
+## Android
+
+Há uma versão Android nativa (Kotlin + Jetpack Compose) em [`android/`](android/), com o mesmo produto e as mesmas regras, adaptada à tecnologia do Android: voz do aparelho pelo TextToSpeech (só vozes que funcionam sem internet), chave no Android Keystore, Media3 no player e Room no armazenamento. Como rodar e o que muda em relação ao iOS: [`android/README.md`](android/README.md) e [`android/DOCUMENTACAO-TECNICA-ANDROID.md`](android/DOCUMENTACAO-TECNICA-ANDROID.md).
+
 ## Sobre a chave de API
 
 - A chave é sua. Fica no Keychain do iPhone, com acesso só neste aparelho, e não entra em backups.

@@ -1,0 +1,555 @@
+{
+  "formatVersion": 1,
+  "database": {
+    "version": 1,
+    "identityHash": "c7dd60a067e2b9183078050174772fea",
+    "entities": [
+      {
+        "tableName": "item_biblioteca",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `titulo` TEXT NOT NULL, `autor` TEXT, `origem` TEXT NOT NULL, `url_origem` TEXT, `dominio` TEXT, `nome_arquivo` TEXT, `tipo_documento` TEXT, `texto` TEXT NOT NULL, `contagem_caracteres` INTEGER NOT NULL, `idioma` TEXT, `imagem_capa` BLOB, `estado_leitura` TEXT NOT NULL, `posicao_segundos` REAL NOT NULL, `arquivado` INTEGER NOT NULL, `arquivado_em` INTEGER, `criado_em` INTEGER NOT NULL, `atualizado_em` INTEGER NOT NULL, `ultima_escuta_em` INTEGER, PRIMARY KEY(`id`))",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "titulo",
+            "columnName": "titulo",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "autor",
+            "columnName": "autor",
+            "affinity": "TEXT",
+            "notNull": false
+          },
+          {
+            "fieldPath": "origem",
+            "columnName": "origem",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "urlOrigem",
+            "columnName": "url_origem",
+            "affinity": "TEXT",
+            "notNull": false
+          },
+          {
+            "fieldPath": "dominio",
+            "columnName": "dominio",
+            "affinity": "TEXT",
+            "notNull": false
+          },
+          {
+            "fieldPath": "nomeArquivo",
+            "columnName": "nome_arquivo",
+            "affinity": "TEXT",
+            "notNull": false
+          },
+          {
+            "fieldPath": "tipoDocumento",
+            "columnName": "tipo_documento",
+            "affinity": "TEXT",
+            "notNull": false
+          },
+          {
+            "fieldPath": "texto",
+            "columnName": "texto",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "contagemCaracteres",
+            "columnName": "contagem_caracteres",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "idioma",
+            "columnName": "idioma",
+            "affinity": "TEXT",
+            "notNull": false
+          },
+          {
+            "fieldPath": "imagemCapa",
+            "columnName": "imagem_capa",
+            "affinity": "BLOB",
+            "notNull": false
+          },
+          {
+            "fieldPath": "estadoLeitura",
+            "columnName": "estado_leitura",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "posicaoSegundos",
+            "columnName": "posicao_segundos",
+            "affinity": "REAL",
+            "notNull": true
+          },
+          {
+            "fieldPath": "arquivado",
+            "columnName": "arquivado",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "arquivadoEm",
+            "columnName": "arquivado_em",
+            "affinity": "INTEGER",
+            "notNull": false
+          },
+          {
+            "fieldPath": "criadoEm",
+            "columnName": "criado_em",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "atualizadoEm",
+            "columnName": "atualizado_em",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "ultimaEscutaEm",
+            "columnName": "ultima_escuta_em",
+            "affinity": "INTEGER",
+            "notNull": false
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_item_biblioteca_criado_em",
+            "unique": false,
+            "columnNames": [
+              "criado_em"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_item_biblioteca_criado_em` ON `${TABLE_NAME}` (`criado_em`)"
+          },
+          {
+            "name": "index_item_biblioteca_arquivado",
+            "unique": false,
+            "columnNames": [
+              "arquivado"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_item_biblioteca_arquivado` ON `${TABLE_NAME}` (`arquivado`)"
+          }
+        ],
+        "foreignKeys": []
+      },
+      {
+        "tableName": "geracao_audio",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `item_id` TEXT, `provedor` TEXT NOT NULL, `modelo` TEXT, `voz_id` TEXT NOT NULL, `voz_nome` TEXT NOT NULL, `status` TEXT NOT NULL, `total_trechos` INTEGER NOT NULL, `trechos_prontos` INTEGER NOT NULL, `caracteres_enviados` INTEGER NOT NULL, `custo_estimado_min` REAL, `custo_estimado_max` REAL, `creditos_estimados` INTEGER, `duracao_total_segundos` REAL NOT NULL, `erro_codigo` TEXT, `erro_mensagem` TEXT, `iniciada_em` INTEGER NOT NULL, `concluida_em` INTEGER, PRIMARY KEY(`id`), FOREIGN KEY(`item_id`) REFERENCES `item_biblioteca`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "itemId",
+            "columnName": "item_id",
+            "affinity": "TEXT",
+            "notNull": false
+          },
+          {
+            "fieldPath": "provedor",
+            "columnName": "provedor",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "modelo",
+            "columnName": "modelo",
+            "affinity": "TEXT",
+            "notNull": false
+          },
+          {
+            "fieldPath": "vozId",
+            "columnName": "voz_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "vozNome",
+            "columnName": "voz_nome",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "status",
+            "columnName": "status",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "totalTrechos",
+            "columnName": "total_trechos",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "trechosProntos",
+            "columnName": "trechos_prontos",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "caracteresEnviados",
+            "columnName": "caracteres_enviados",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "custoEstimadoMin",
+            "columnName": "custo_estimado_min",
+            "affinity": "REAL",
+            "notNull": false
+          },
+          {
+            "fieldPath": "custoEstimadoMax",
+            "columnName": "custo_estimado_max",
+            "affinity": "REAL",
+            "notNull": false
+          },
+          {
+            "fieldPath": "creditosEstimados",
+            "columnName": "creditos_estimados",
+            "affinity": "INTEGER",
+            "notNull": false
+          },
+          {
+            "fieldPath": "duracaoTotalSegundos",
+            "columnName": "duracao_total_segundos",
+            "affinity": "REAL",
+            "notNull": true
+          },
+          {
+            "fieldPath": "erroCodigo",
+            "columnName": "erro_codigo",
+            "affinity": "TEXT",
+            "notNull": false
+          },
+          {
+            "fieldPath": "erroMensagem",
+            "columnName": "erro_mensagem",
+            "affinity": "TEXT",
+            "notNull": false
+          },
+          {
+            "fieldPath": "iniciadaEm",
+            "columnName": "iniciada_em",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "concluidaEm",
+            "columnName": "concluida_em",
+            "affinity": "INTEGER",
+            "notNull": false
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_geracao_audio_item_id",
+            "unique": false,
+            "columnNames": [
+              "item_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_geracao_audio_item_id` ON `${TABLE_NAME}` (`item_id`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "item_biblioteca",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "item_id"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "trecho",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `geracao_id` TEXT NOT NULL, `ordem` INTEGER NOT NULL, `texto` TEXT NOT NULL, `inicio_caractere` INTEGER NOT NULL, `fim_caractere` INTEGER NOT NULL, `status` TEXT NOT NULL, `tentativas` INTEGER NOT NULL, `arquivo_audio` TEXT, `formato` TEXT, `duracao_segundos` REAL, `erro_codigo` TEXT, PRIMARY KEY(`id`), FOREIGN KEY(`geracao_id`) REFERENCES `geracao_audio`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "geracaoId",
+            "columnName": "geracao_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "ordem",
+            "columnName": "ordem",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "texto",
+            "columnName": "texto",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "inicioCaractere",
+            "columnName": "inicio_caractere",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "fimCaractere",
+            "columnName": "fim_caractere",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "status",
+            "columnName": "status",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "tentativas",
+            "columnName": "tentativas",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "arquivoAudio",
+            "columnName": "arquivo_audio",
+            "affinity": "TEXT",
+            "notNull": false
+          },
+          {
+            "fieldPath": "formato",
+            "columnName": "formato",
+            "affinity": "TEXT",
+            "notNull": false
+          },
+          {
+            "fieldPath": "duracaoSegundos",
+            "columnName": "duracao_segundos",
+            "affinity": "REAL",
+            "notNull": false
+          },
+          {
+            "fieldPath": "erroCodigo",
+            "columnName": "erro_codigo",
+            "affinity": "TEXT",
+            "notNull": false
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_trecho_geracao_id_ordem",
+            "unique": true,
+            "columnNames": [
+              "geracao_id",
+              "ordem"
+            ],
+            "orders": [],
+            "createSql": "CREATE UNIQUE INDEX IF NOT EXISTS `index_trecho_geracao_id_ordem` ON `${TABLE_NAME}` (`geracao_id`, `ordem`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "geracao_audio",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "geracao_id"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "sessao_escuta",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `item_id` TEXT, `dia` INTEGER NOT NULL, `segundos_ouvidos` REAL NOT NULL, `iniciada_em` INTEGER NOT NULL, PRIMARY KEY(`id`), FOREIGN KEY(`item_id`) REFERENCES `item_biblioteca`(`id`) ON UPDATE NO ACTION ON DELETE SET NULL )",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "itemId",
+            "columnName": "item_id",
+            "affinity": "TEXT",
+            "notNull": false
+          },
+          {
+            "fieldPath": "dia",
+            "columnName": "dia",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "segundosOuvidos",
+            "columnName": "segundos_ouvidos",
+            "affinity": "REAL",
+            "notNull": true
+          },
+          {
+            "fieldPath": "iniciadaEm",
+            "columnName": "iniciada_em",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_sessao_escuta_item_id",
+            "unique": false,
+            "columnNames": [
+              "item_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_sessao_escuta_item_id` ON `${TABLE_NAME}` (`item_id`)"
+          },
+          {
+            "name": "index_sessao_escuta_dia",
+            "unique": false,
+            "columnNames": [
+              "dia"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_sessao_escuta_dia` ON `${TABLE_NAME}` (`dia`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "item_biblioteca",
+            "onDelete": "SET NULL",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "item_id"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "registro_gasto",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `provedor` TEXT NOT NULL, `modelo` TEXT, `caracteres` INTEGER NOT NULL, `custo_estimado_usd` REAL, `creditos_estimados` INTEGER, `criado_em` INTEGER NOT NULL, PRIMARY KEY(`id`))",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "provedor",
+            "columnName": "provedor",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "modelo",
+            "columnName": "modelo",
+            "affinity": "TEXT",
+            "notNull": false
+          },
+          {
+            "fieldPath": "caracteres",
+            "columnName": "caracteres",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "custoEstimadoUsd",
+            "columnName": "custo_estimado_usd",
+            "affinity": "REAL",
+            "notNull": false
+          },
+          {
+            "fieldPath": "creditosEstimados",
+            "columnName": "creditos_estimados",
+            "affinity": "INTEGER",
+            "notNull": false
+          },
+          {
+            "fieldPath": "criadoEm",
+            "columnName": "criado_em",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_registro_gasto_criado_em",
+            "unique": false,
+            "columnNames": [
+              "criado_em"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_registro_gasto_criado_em` ON `${TABLE_NAME}` (`criado_em`)"
+          }
+        ],
+        "foreignKeys": []
+      }
+    ],
+    "views": [],
+    "setupQueries": [
+      "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'c7dd60a067e2b9183078050174772fea')"
+    ]
+  }
+}

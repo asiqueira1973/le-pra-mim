@@ -1,0 +1,21 @@
+*.iml
+.gradle/
+/local.properties
+/.idea/
+/build
+/captures
+app/build/
+build/
+.kotlin/
+*.apk
+*.aab
+*.keystore
+*.jks
+# Assinatura (nunca versionar — repositório público)
+/keystore.properties
+
+# Ficha da Play (tem contato e decisões internas; não vai para o repositório público)
+/play-store/play-console-le-pra-mim.md
+
+# Binários gerados (AAB da loja e APK de teste)
+/release/
