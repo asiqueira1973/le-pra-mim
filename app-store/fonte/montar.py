@@ -1,4 +1,5 @@
-"""Monta as peças da App Store do Lê pra Mim (1242x2688 e 1290x2796).
+"""Monta as peças da App Store do Lê pra Mim em 1206x2622 (iPhone 6,1"/6,3"
+com Dynamic Island, o tamanho que o App Store Connect pede desde 2026).
 
 Cada peça: título e apoio no terço de cima, iPhone com captura real (telas/)
 embaixo, sangrando no rodapé. Renderiza HTML no Chrome sem interface.
@@ -28,30 +29,33 @@ PECAS = [
 MODELO = """<!doctype html><html><head><meta charset="utf-8"><style>
 html,body{{margin:0;width:{w}px;height:{h}px;overflow:hidden;background:{bg};
   font-family:-apple-system,"SF Pro Display",system-ui,sans-serif;-webkit-font-smoothing:antialiased}}
-.txt{{position:absolute;top:{top}px;left:{pad}px;right:{pad}px;text-align:center}}
-h1{{margin:0;color:{fg};font-size:{t}px;line-height:1.1;font-weight:700;letter-spacing:-0.02em}}
-p{{margin:{gap}px 0 0;color:{sub};font-size:{s}px;line-height:1.3;font-weight:400}}
+.txt{{position:absolute;top:{top}px;left:{pad}px;right:{pad}px;text-align:left}}
+h1{{margin:0;color:{fg};font-size:{t}px;line-height:1.1;font-weight:700;letter-spacing:-0.02em;text-wrap:balance}}
+p{{margin:{gap}px 0 0;color:{sub};font-size:{s}px;line-height:1.3;font-weight:400;text-wrap:pretty}}
 .fone{{position:absolute;left:50%;transform:translateX(-50%);top:{ftop}px;width:{fw}px;
   border-radius:{r}px;background:#000;padding:{b}px;box-shadow:0 0 0 {ring}px {ringc}}}
 .fone img{{display:block;width:100%;border-radius:{ri}px}}
+.ilha{{position:absolute;left:50%;transform:translateX(-50%);top:{it}px;width:{iw}px;height:{ih}px;
+  border-radius:{ih}px;background:#000}}
 </style></head><body>
 <div class="txt"><h1>{titulo}</h1><p>{apoio}</p></div>
-<div class="fone"><img src="data:image/png;base64,{img}"></div>
+<div class="fone"><img src="data:image/png;base64,{img}"><div class="ilha"></div></div>
 </body></html>"""
 
 
 def montar(w, h, pasta):
     """Gera as 6 peças no tamanho w x h dentro de app-store/<pasta>."""
-    k = w / 1242
+    k = w / 1242  # medidas pensadas em 1242 de largura; escalam para o tamanho pedido
     saida = RAIZ / "app-store" / pasta
     saida.mkdir(parents=True, exist_ok=True)
     for nome, tela, escuro, titulo, apoio in PECAS:
         img = base64.b64encode((RAIZ / "telas" / f"{tela}.png").read_bytes()).decode()
         html = MODELO.format(
             w=w, h=h, bg="#000000" if escuro else "#F2F2F7", fg="#FFFFFF" if escuro else "#000000",
-            sub="#A1A1A6" if escuro else "#6C6C70", top=int(230 * k), pad=int(96 * k), t=int(104 * k),
-            s=int(50 * k), gap=int(36 * k), ftop=int(820 * k), fw=int(900 * k), r=int(118 * k), b=int(22 * k),
-            ri=int(98 * k), ring=int(4 * k), ringc="#3A3A3C" if escuro else "#D1D1D6",
+            sub="#A1A1A6" if escuro else "#6C6C70", top=int(200 * k), pad=int(92 * k), t=int(92 * k),
+            s=int(46 * k), gap=int(28 * k), ftop=int(900 * k), fw=int(840 * k), r=int(112 * k), b=int(20 * k),
+            ri=int(94 * k), ring=int(4 * k), ringc="#3A3A3C" if escuro else "#D1D1D6",
+            it=int(42 * k), iw=int(240 * k), ih=int(70 * k),
             titulo=titulo, apoio=apoio, img=img)
         arquivo_html = saida / f"{nome}.html"
         arquivo_html.write_text(html, encoding="utf-8")
@@ -65,5 +69,4 @@ def montar(w, h, pasta):
 
 
 if __name__ == "__main__":
-    montar(1242, 2688, "telas-1242x2688")
-    montar(1290, 2796, "telas-1290x2796")
+    montar(1206, 2622, "telas-1206x2622")
